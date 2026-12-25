@@ -6,65 +6,64 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Рецепты" />
-  <meta name="theme-color" content="#e6f2fa" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#0e1621" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#e6efe9" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#101815" media="(prefers-color-scheme: dark)" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232aabee'/%3E%3Cstop offset='100%25' stop-color='%23229ed9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='96'%3E%F0%9F%8D%B3%3C/text%3E%3C/svg%3E" />
-  <meta name="description" content="Книга рецептов и список покупок в стиле Telegram Glass — быстро работает офлайн на телефоне" />
-  <meta property="og:title" content="Книга Рецептов — Telegram Glass" />
-  <meta property="og:description" content="Личная книга рецептов с категориями, поиском и общим списком покупок" />
-  <meta property="og:type" content="website" />
-  <title>Книга Рецептов — Telegram Glass</title>
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23588b6d'/%3E%3Cstop offset='100%25' stop-color='%2388b097'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='96'%3E%F0%9F%A5%97%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="Книга рецептов и список покупок в стиле iOS 26 Liquid Glass — работает офлайн и синхронизируется между устройствами" />
+  <title>Книга рецептов</title>
   <style>
     :root {
-      /* Telegram Light Palette + High Transparency Glass */
-      --bg: #dfecf5;
-      --bg-grad-1: rgba(42, 171, 238, 0.28);
-      --bg-grad-2: rgba(34, 158, 217, 0.22);
-      --bg-grad-3: rgba(114, 198, 240, 0.26);
-      --surface: rgba(255, 255, 255, 0.46);
-      --surface-solid: rgba(255, 255, 255, 0.88);
-      --surface-muted: rgba(255, 255, 255, 0.34);
-      --glass-bar: rgba(255, 255, 255, 0.40);
-      --glass-border: rgba(255, 255, 255, 0.62);
-      --border-subtle: rgba(34, 158, 217, 0.14);
-      --text: #17212b;
-      --text-secondary: #5a6d80;
-      --accent: #2aabee;
-      --accent-dark: #229ed9;
-      --accent-soft: rgba(42, 171, 238, 0.18);
-      --danger: #e53935;
-      --success: #2ea653;
-      --shadow-card: 0 8px 28px rgba(23, 33, 43, 0.08);
-      --shadow-bar: 0 12px 36px rgba(34, 158, 217, 0.18);
+      /* Soft Botanical Glass Palette (inspired by the last concept) */
+      --bg: #eef2ec;
+      --bg-grad-1: rgba(186, 214, 190, 0.55);
+      --bg-grad-2: rgba(240, 224, 200, 0.52);
+      --bg-grad-3: rgba(204, 224, 208, 0.45);
+      --surface: rgba(255, 255, 255, 0.58);
+      --surface-strong: rgba(255, 255, 255, 0.86);
+      --surface-muted: rgba(255, 255, 255, 0.42);
+      --glass-bar: rgba(255, 255, 255, 0.56);
+      --glass-border: rgba(255, 255, 255, 0.78);
+      --border-subtle: rgba(34, 48, 38, 0.08);
+      --text: #1c241f;
+      --text-secondary: #5f6d64;
+      --accent: #3d6b52;
+      --accent-dark: #2d513e;
+      --accent-soft: rgba(61, 107, 82, 0.14);
+      --pill-bg: rgba(255, 255, 255, 0.72);
+      --danger: #d94646;
+      --success: #2f8f5b;
+      --shadow-card: 0 10px 30px rgba(32, 46, 36, 0.07);
+      --shadow-bar: 0 14px 36px rgba(32, 46, 36, 0.14);
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
-      --radius-lg: 24px;
+      --radius-xl: 26px;
+      --radius-lg: 22px;
       --radius-md: 18px;
       --radius-sm: 14px;
     }
 
     [data-theme="dark"] {
-      /* Telegram Dark Palette + High Transparency Glass */
-      --bg: #0e1621;
-      --bg-grad-1: rgba(42, 171, 238, 0.24);
-      --bg-grad-2: rgba(23, 33, 43, 0.72);
-      --bg-grad-3: rgba(36, 129, 204, 0.22);
-      --surface: rgba(23, 33, 43, 0.44);
-      --surface-solid: rgba(23, 33, 43, 0.88);
-      --surface-muted: rgba(36, 47, 61, 0.38);
-      --glass-bar: rgba(23, 33, 43, 0.42);
-      --glass-border: rgba(255, 255, 255, 0.16);
+      --bg: #101613;
+      --bg-grad-1: rgba(48, 82, 62, 0.42);
+      --bg-grad-2: rgba(92, 74, 52, 0.28);
+      --bg-grad-3: rgba(32, 54, 42, 0.45);
+      --surface: rgba(28, 36, 31, 0.58);
+      --surface-strong: rgba(24, 31, 27, 0.92);
+      --surface-muted: rgba(38, 48, 42, 0.52);
+      --glass-bar: rgba(26, 34, 29, 0.62);
+      --glass-border: rgba(255, 255, 255, 0.14);
       --border-subtle: rgba(255, 255, 255, 0.08);
-      --text: #f5f7fa;
-      --text-secondary: #8ea0b2;
-      --accent: #2aabee;
-      --accent-dark: #52b9f0;
-      --accent-soft: rgba(42, 171, 238, 0.24);
-      --danger: #ff5c5c;
-      --success: #45c46b;
-      --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.32);
-      --shadow-bar: 0 14px 40px rgba(0, 0, 0, 0.48);
+      --text: #f2f5f2;
+      --text-secondary: #98a89e;
+      --accent: #7ab893;
+      --accent-dark: #5e9b77;
+      --accent-soft: rgba(122, 184, 147, 0.20);
+      --pill-bg: rgba(255, 255, 255, 0.10);
+      --danger: #ff6b6b;
+      --success: #5cd18a;
+      --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.34);
+      --shadow-bar: 0 16px 40px rgba(0, 0, 0, 0.52);
     }
 
     * {
@@ -78,9 +77,9 @@
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       background-color: var(--bg);
       background-image:
-        radial-gradient(circle at 12% 8%, var(--bg-grad-1), transparent 44%),
-        radial-gradient(circle at 88% 18%, var(--bg-grad-2), transparent 42%),
-        radial-gradient(circle at 50% 82%, var(--bg-grad-3), transparent 50%);
+        radial-gradient(circle at 85% 6%, var(--bg-grad-1), transparent 45%),
+        radial-gradient(circle at 12% 78%, var(--bg-grad-2), transparent 48%),
+        radial-gradient(circle at 45% 42%, var(--bg-grad-3), transparent 52%);
       background-attachment: fixed;
       color: var(--text);
       min-height: 100vh;
@@ -103,43 +102,54 @@
       max-width: 520px;
       margin: 0 auto;
       min-height: 100vh;
-      padding-bottom: calc(108px + var(--safe-bottom));
+      padding-bottom: calc(112px + var(--safe-bottom));
       position: relative;
     }
 
-    /* Sticky Liquid Glass Header */
+    /* Header */
     .header {
+      padding: calc(16px + var(--safe-top)) 18px 14px;
       position: sticky;
       top: 0;
       z-index: 30;
-      padding: calc(14px + var(--safe-top)) 16px 12px;
       background: var(--glass-bar);
-      backdrop-filter: blur(26px) saturate(190%);
-      -webkit-backdrop-filter: blur(26px) saturate(190%);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
       border-bottom: 1px solid var(--glass-border);
     }
 
     .header-top {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
-      margin-bottom: 12px;
+      gap: 12px;
+      margin-bottom: 14px;
     }
 
     .app-title {
-      font-size: 26px;
-      font-weight: 700;
+      font-size: 28px;
+      font-weight: 800;
       letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+
+    .app-subtitle {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+      font-weight: 500;
     }
 
     .header-actions {
       display: flex;
       gap: 8px;
+      flex-shrink: 0;
+      padding-top: 2px;
     }
 
     .icon-btn {
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       display: inline-flex;
       align-items: center;
@@ -148,8 +158,8 @@
       border: 1px solid var(--glass-border);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-      font-size: 17px;
+      box-shadow: 0 4px 14px rgba(32, 46, 36, 0.06);
+      font-size: 18px;
       transition: transform 0.15s ease;
     }
 
@@ -157,7 +167,7 @@
       transform: scale(0.92);
     }
 
-    /* Search Capsule */
+    /* Search Bar */
     .search-wrap {
       position: relative;
       display: flex;
@@ -166,7 +176,7 @@
 
     .search-icon {
       position: absolute;
-      left: 14px;
+      left: 15px;
       color: var(--text-secondary);
       font-size: 15px;
       pointer-events: none;
@@ -174,20 +184,21 @@
 
     .search-input {
       width: 100%;
-      height: 42px;
+      height: 44px;
       border-radius: 999px;
       border: 1px solid var(--glass-border);
-      background: var(--surface-muted);
-      padding: 0 38px 0 40px;
+      background: var(--surface);
+      padding: 0 38px 0 42px;
       font-size: 15px;
       outline: none;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
       transition: border-color 0.2s, background 0.2s;
     }
 
     .search-input:focus {
-      background: var(--surface-solid);
+      background: var(--surface-strong);
       border-color: var(--accent);
     }
 
@@ -201,7 +212,7 @@
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      background: rgba(120, 140, 165, 0.28);
+      background: rgba(95, 109, 100, 0.22);
       color: var(--text);
       font-size: 12px;
       display: none;
@@ -213,83 +224,228 @@
       display: inline-flex;
     }
 
-    /* Categories strip */
-    .categories-strip {
+    /* Content Sections */
+    .content {
+      padding: 16px 18px 20px;
+    }
+
+    .section-header {
       display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding: 12px 16px 4px;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
     }
 
-    .categories-strip::-webkit-scrollbar {
-      display: none;
+    .section-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
     }
 
-    .cat-chip {
-      flex: 0 0 auto;
-      height: 36px;
-      padding: 0 14px;
+    .section-action {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      padding: 4px 8px;
       border-radius: 999px;
-      background: var(--surface);
+      background: var(--accent-soft);
+    }
+
+    /* Featured Recipe of the Day Card */
+    .featured-section {
+      margin-bottom: 22px;
+    }
+
+    .featured-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 16px 18px 18px;
+      border-radius: var(--radius-xl);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(242, 246, 240, 0.56));
       border: 1px solid var(--glass-border);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      font-size: 14px;
-      font-weight: 500;
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.16s ease;
+    }
+
+    [data-theme="dark"] .featured-card {
+      background: linear-gradient(135deg, rgba(38, 48, 42, 0.72), rgba(24, 31, 27, 0.62));
+    }
+
+    .featured-card:active {
+      transform: scale(0.985);
+    }
+
+    .featured-info {
+      flex: 1;
+      min-width: 0;
+      z-index: 2;
+    }
+
+    .featured-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--pill-bg);
+      border: 1px solid var(--glass-border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .featured-title {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      margin-bottom: 8px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .featured-meta {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      box-shadow: 0 2px 8px rgba(23, 33, 43, 0.05);
-      transition: transform 0.14s ease, background 0.18s ease, color 0.18s ease;
-    }
-
-    .cat-chip:active {
-      transform: scale(0.95);
-    }
-
-    .cat-chip.active {
-      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
-      border-color: rgba(255, 255, 255, 0.35);
-      color: #fff;
+      font-size: 12px;
       font-weight: 600;
-    }
-
-    .cat-chip.add-cat {
-      padding: 0 12px;
-      font-weight: 600;
-      color: var(--accent);
-    }
-
-    .cat-del-x {
-      margin-left: 2px;
-      font-size: 11px;
-      opacity: 0.75;
-      padding: 2px 4px;
-      border-radius: 50%;
-    }
-
-    /* Main content */
-    .content {
-      padding: 12px 16px 20px;
-    }
-
-    .section-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      font-size: 13px;
       color: var(--text-secondary);
-      padding: 0 4px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border-subtle);
+      padding: 5px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
     }
 
-    /* Recipe Cards */
+    .featured-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--pill-bg);
+      border: 1px solid var(--glass-border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .featured-img-wrap {
+      width: 124px;
+      height: 124px;
+      flex: 0 0 124px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 3px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 10px 24px rgba(32, 46, 36, 0.14);
+      background: var(--surface-muted);
+    }
+
+    [data-theme="dark"] .featured-img-wrap {
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .featured-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Categories 3-column Glass Grid (like the last concept) */
+    .categories-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .cat-card {
+      position: relative;
+      padding: 14px 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: var(--shadow-card);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .cat-card:active {
+      transform: scale(0.96);
+    }
+
+    .cat-card.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .cat-card-emoji {
+      font-size: 26px;
+      line-height: 1;
+    }
+
+    .cat-card-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cat-card-count {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .cat-card-del {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.08);
+      color: var(--text-secondary);
+      font-size: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cat-card.add-new {
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border-style: dashed;
+      border-color: var(--accent);
+      color: var(--accent);
+      background: transparent;
+      box-shadow: none;
+    }
+
+    /* Recipes List / Grid */
     .recipes-grid {
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 14px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
     }
 
     .recipe-card {
@@ -298,23 +454,23 @@
       border-radius: var(--radius-lg);
       overflow: hidden;
       box-shadow: var(--shadow-card);
-      backdrop-filter: blur(18px) saturate(160%);
-      -webkit-backdrop-filter: blur(18px) saturate(160%);
-      content-visibility: auto;
-      contain: layout style;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       transition: transform 0.15s ease;
       cursor: pointer;
+      display: flex;
+      flex-direction: column;
     }
 
     .recipe-card:active {
-      transform: scale(0.985);
+      transform: scale(0.975);
     }
 
     .recipe-img-wrap {
       position: relative;
       width: 100%;
-      height: 184px;
-      background: linear-gradient(135deg, rgba(42, 171, 238, 0.25), rgba(34, 158, 217, 0.18));
+      height: 128px;
+      background: linear-gradient(135deg, rgba(186, 214, 190, 0.4), rgba(240, 224, 200, 0.4));
       overflow: hidden;
     }
 
@@ -327,66 +483,81 @@
 
     .recipe-badge {
       position: absolute;
-      top: 12px;
-      left: 12px;
-      background: rgba(23, 33, 43, 0.52);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.24);
+      top: 8px;
+      left: 8px;
+      background: rgba(28, 36, 31, 0.56);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       color: #fff;
-      font-size: 12px;
+      font-size: 10px;
       font-weight: 600;
-      padding: 5px 10px;
+      padding: 4px 8px;
       border-radius: 999px;
+      max-width: calc(100% - 16px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .recipe-body {
-      padding: 14px 16px 16px;
+      padding: 11px 12px 12px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
     }
 
     .recipe-title {
-      font-size: 18px;
+      font-size: 14px;
       font-weight: 700;
-      letter-spacing: -0.02em;
-      margin-bottom: 6px;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
     .recipe-meta {
       display: flex;
-      gap: 14px;
-      font-size: 13px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
       color: var(--text-secondary);
+      font-weight: 500;
     }
 
     /* Empty state */
     .empty-state {
+      grid-column: 1 / -1;
       text-align: center;
-      padding: 46px 20px;
+      padding: 36px 20px;
       background: var(--surface);
       border: 1px solid var(--glass-border);
       border-radius: var(--radius-lg);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       box-shadow: var(--shadow-card);
     }
 
     .empty-emoji {
-      font-size: 42px;
+      font-size: 40px;
       margin-bottom: 10px;
     }
 
     .empty-title {
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 700;
       margin-bottom: 6px;
     }
 
     .empty-sub {
-      font-size: 14px;
+      font-size: 13px;
       color: var(--text-secondary);
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
+    /* Buttons */
     .btn-primary {
       display: inline-flex;
       align-items: center;
@@ -399,8 +570,8 @@
       color: #fff;
       font-size: 15px;
       font-weight: 600;
-      box-shadow: 0 6px 18px rgba(42, 171, 238, 0.34);
-      transition: transform 0.14s ease, opacity 0.14s ease;
+      box-shadow: 0 6px 18px rgba(61, 107, 82, 0.28);
+      transition: transform 0.14s ease;
     }
 
     .btn-primary:active {
@@ -412,13 +583,13 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      height: 42px;
-      padding: 0 16px;
+      height: 40px;
+      padding: 0 14px;
       border-radius: 999px;
       background: var(--surface-muted);
       border: 1px solid var(--glass-border);
       color: var(--text);
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 600;
     }
 
@@ -427,12 +598,12 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      height: 42px;
-      padding: 0 16px;
+      height: 40px;
+      padding: 0 14px;
       border-radius: 999px;
-      background: rgba(229, 57, 53, 0.14);
+      background: rgba(217, 70, 70, 0.12);
       color: var(--danger);
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 600;
     }
 
@@ -455,24 +626,17 @@
     }
 
     .input-field:focus {
-      background: var(--surface-solid);
+      background: var(--surface-strong);
       border-color: var(--accent);
-    }
-
-    textarea.input-field {
-      height: auto;
-      min-height: 76px;
-      padding: 10px 14px;
-      resize: vertical;
     }
 
     .shop-card {
       background: var(--surface);
       border: 1px solid var(--glass-border);
       border-radius: var(--radius-lg);
-      padding: 8px 12px;
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      padding: 6px 14px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       box-shadow: var(--shadow-card);
     }
 
@@ -480,7 +644,7 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 11px 4px;
+      padding: 12px 2px;
       border-bottom: 1px solid var(--border-subtle);
     }
 
@@ -491,7 +655,7 @@
     .check-circle {
       width: 24px;
       height: 24px;
-      border-radius: 50%;
+      border-radius: 8px;
       border: 2px solid var(--accent);
       flex: 0 0 24px;
       display: inline-flex;
@@ -499,12 +663,11 @@
       justify-content: center;
       font-size: 13px;
       color: #fff;
-      transition: background 0.15s, border-color 0.15s;
+      transition: background 0.15s;
     }
 
     .check-circle.checked {
       background: var(--accent);
-      border-color: var(--accent);
     }
 
     .shop-text {
@@ -525,31 +688,31 @@
       margin-top: 2px;
     }
 
-    /* Floating Tab Bar (Telegram Glass) */
+    /* Floating Glass Pill Tab Bar */
     .tab-bar {
       position: fixed;
       left: 50%;
       transform: translateX(-50%);
       bottom: calc(14px + var(--safe-bottom));
-      width: calc(100% - 32px);
-      max-width: 440px;
-      height: 66px;
+      width: calc(100% - 36px);
+      max-width: 380px;
+      height: 64px;
       border-radius: 999px;
       background: var(--glass-bar);
-      backdrop-filter: blur(28px) saturate(200%);
-      -webkit-backdrop-filter: blur(28px) saturate(200%);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
       border: 1px solid var(--glass-border);
       box-shadow: var(--shadow-bar);
       display: flex;
       align-items: center;
-      justify-content: space-around;
-      padding: 0 8px;
+      justify-content: space-between;
+      padding: 6px;
       z-index: 40;
     }
 
     .tab-btn {
       flex: 1;
-      height: 50px;
+      height: 52px;
       border-radius: 999px;
       display: flex;
       flex-direction: column;
@@ -564,19 +727,20 @@
     }
 
     .tab-btn .tab-icon {
-      font-size: 20px;
+      font-size: 19px;
       line-height: 1;
     }
 
     .tab-btn.active {
-      background: var(--accent-soft);
-      color: var(--accent);
+      background: var(--pill-bg);
+      color: var(--text);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
     }
 
     .tab-badge {
       position: absolute;
       top: 5px;
-      right: calc(50% - 22px);
+      right: calc(50% - 26px);
       min-width: 18px;
       height: 18px;
       padding: 0 5px;
@@ -594,11 +758,11 @@
       display: inline-flex;
     }
 
-    /* Modals / Bottom Sheets */
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(14, 22, 33, 0.42);
+      background: rgba(16, 22, 19, 0.42);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       z-index: 60;
@@ -617,19 +781,17 @@
       max-height: 92vh;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      background: var(--surface-solid);
-      backdrop-filter: blur(28px) saturate(190%);
-      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      background: var(--surface-strong);
       border-top-left-radius: 28px;
       border-top-right-radius: 28px;
       border: 1px solid var(--glass-border);
       padding: 12px 18px calc(24px + var(--safe-bottom));
-      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
-      animation: slideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22);
+      animation: slideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     @keyframes slideUp {
-      from { transform: translateY(36px); opacity: 0.7; }
+      from { transform: translateY(32px); opacity: 0.75; }
       to { transform: translateY(0); opacity: 1; }
     }
 
@@ -637,7 +799,7 @@
       width: 40px;
       height: 5px;
       border-radius: 999px;
-      background: rgba(120, 140, 165, 0.38);
+      background: rgba(95, 109, 100, 0.35);
       margin: 0 auto 14px;
     }
 
@@ -646,6 +808,7 @@
       align-items: center;
       justify-content: space-between;
       margin-bottom: 14px;
+      gap: 10px;
     }
 
     .sheet-title {
@@ -653,31 +816,30 @@
       font-weight: 700;
     }
 
-    /* Recipe Detail inside modal */
     .detail-hero {
       width: 100%;
       height: 210px;
       border-radius: var(--radius-md);
       object-fit: cover;
       margin-bottom: 14px;
-      background: linear-gradient(135deg, rgba(42, 171, 238, 0.22), rgba(34, 158, 217, 0.16));
+      background: var(--surface-muted);
     }
 
     .detail-meta-row {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .pill-info {
-      font-size: 13px;
+      font-size: 12px;
       padding: 6px 12px;
       border-radius: 999px;
       background: var(--surface-muted);
-      border: 1px solid var(--glass-border);
+      border: 1px solid var(--border-subtle);
       color: var(--text-secondary);
-      font-weight: 500;
+      font-weight: 600;
     }
 
     .detail-block-title {
@@ -702,7 +864,7 @@
 
     .ing-text {
       flex: 1;
-      font-size: 15px;
+      font-size: 14px;
     }
 
     .ing-add-btn {
@@ -753,12 +915,11 @@
     }
 
     .step-text {
-      font-size: 15px;
+      font-size: 14px;
       line-height: 1.45;
       padding-top: 2px;
     }
 
-    /* Form elements */
     .form-group {
       margin-bottom: 14px;
     }
@@ -819,20 +980,19 @@
       display: block;
     }
 
-    /* Toast */
     .toast {
       position: fixed;
       top: calc(16px + var(--safe-top));
       left: 50%;
       transform: translateX(-50%) translateY(-20px);
-      background: rgba(23, 33, 43, 0.88);
+      background: rgba(28, 36, 31, 0.90);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       color: #fff;
       padding: 10px 18px;
       border-radius: 999px;
-      font-size: 14px;
-      font-weight: 500;
+      font-size: 13px;
+      font-weight: 600;
       z-index: 100;
       opacity: 0;
       pointer-events: none;
@@ -858,7 +1018,10 @@
     <!-- Header -->
     <header class="header">
       <div class="header-top">
-        <h1 class="app-title" id="headerTitle">Рецепты</h1>
+        <div>
+          <h1 class="app-title" id="headerTitle">Книга рецептов</h1>
+          <div class="app-subtitle" id="headerSubtitle">Что приготовим сегодня? 🌿</div>
+        </div>
         <div class="header-actions">
           <button class="icon-btn" id="themeToggle" title="Сменить тему" aria-label="Сменить тему">🌙</button>
           <button class="icon-btn" id="openAddRecipeBtn" title="Новый рецепт" aria-label="Новый рецепт">＋</button>
@@ -871,7 +1034,7 @@
           type="text"
           id="searchInput"
           class="search-input"
-          placeholder="Поиск рецептов по названию..."
+          placeholder="Искать блюдо..."
           autocomplete="off"
         />
         <button class="search-clear" id="searchClearBtn" aria-label="Очистить поиск">✕</button>
@@ -880,14 +1043,27 @@
 
     <!-- View: Recipes -->
     <main id="viewRecipes">
-      <div class="categories-strip" id="categoriesStrip"></div>
-
       <div class="content">
-        <div class="section-meta">
-          <span id="recipesCountText">0 рецептов</span>
-          <button id="resetFiltersBtn" class="hidden" style="color: var(--accent); font-weight: 600;">Сбросить</button>
-        </div>
-        <div class="recipes-grid" id="recipesGrid"></div>
+        <!-- Recipe of the Day -->
+        <section class="featured-section" id="featuredSection"></section>
+
+        <!-- Categories Grid -->
+        <section>
+          <div class="section-header">
+            <h2 class="section-title">Категории</h2>
+            <button class="section-action hidden" id="resetFiltersBtn">Показать все</button>
+          </div>
+          <div class="categories-grid" id="categoriesGrid"></div>
+        </section>
+
+        <!-- Recent / Filtered Recipes -->
+        <section>
+          <div class="section-header">
+            <h2 class="section-title" id="recipesSectionTitle">Недавние</h2>
+            <span style="font-size: 13px; color: var(--text-secondary); font-weight: 500;" id="recipesCountText">0 рецептов</span>
+          </div>
+          <div class="recipes-grid" id="recipesGrid"></div>
+        </section>
       </div>
     </main>
 
@@ -905,9 +1081,9 @@
           <button type="submit" class="btn-primary" style="flex: 0 0 auto; padding: 0 18px;">＋</button>
         </form>
 
-        <div class="section-meta">
-          <span id="shopCountText">0 позиций</span>
-          <div style="display: flex; gap: 12px;">
+        <div class="section-header" style="margin-bottom: 10px;">
+          <span style="font-size: 13px; color: var(--text-secondary);" id="shopCountText">0 позиций</span>
+          <div style="display: flex; gap: 12px; font-size: 13px;">
             <button id="clearDoneShopBtn" style="color: var(--accent); font-weight: 600;">Убрать купленные</button>
             <button id="clearAllShopBtn" style="color: var(--danger); font-weight: 600;">Очистить</button>
           </div>
@@ -918,7 +1094,7 @@
     </main>
   </div>
 
-  <!-- Floating Tab Bar -->
+  <!-- Floating Glass Pill Tab Bar -->
   <nav class="tab-bar" aria-label="Навигация">
     <button class="tab-btn active" data-tab="recipes" id="tabRecipes">
       <span class="tab-icon">🍳</span>
@@ -954,7 +1130,7 @@
       <form id="addRecipeForm">
         <div class="form-group">
           <label class="form-label" for="rTitle">Название *</label>
-          <input id="rTitle" class="input-field" required placeholder="Например, Сырники со сметаной" />
+          <input id="rTitle" class="input-field" required placeholder="Например, Греческий салат" />
         </div>
 
         <div class="form-row-2">
@@ -1041,16 +1217,16 @@
 
       const makeSvgFood = (c1, c2, emoji) =>
         'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-          `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
+          `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">
             <defs>
               <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stop-color="${c1}"/>
                 <stop offset="100%" stop-color="${c2}"/>
               </linearGradient>
             </defs>
-            <rect width="600" height="360" fill="url(#g)"/>
-            <circle cx="300" cy="180" r="95" fill="rgba(255,255,255,0.28)"/>
-            <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="110">${emoji}</text>
+            <rect width="600" height="400" fill="url(#g)"/>
+            <circle cx="300" cy="200" r="105" fill="rgba(255,255,255,0.34)"/>
+            <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="112">${emoji}</text>
           </svg>`
         );
 
@@ -1064,12 +1240,26 @@
 
       const DEFAULT_RECIPES = [
         {
+          id: 'r3',
+          title: 'Греческий салат',
+          category: 'salads',
+          time: '10 мин',
+          difficulty: 'Легко',
+          photo: makeSvgFood('#b9d9be', '#eef2ec', '🥗'),
+          ingredients: ['Помидоры — 2 шт', 'Огурцы — 2 шт', 'Сыр фета — 120 г', 'Маслины — 60 г', 'Оливковое масло — 2 ст. л.', 'Орегано — щепотка'],
+          steps: [
+            'Крупно нарежьте помидоры и огурцы.',
+            'Добавьте маслины и кубики сыра фета.',
+            'Полейте оливковым маслом, посыпьте орегано и аккуратно перемешайте.'
+          ]
+        },
+        {
           id: 'r1',
           title: 'Пышные панкейки',
           category: 'breakfast',
           time: '20 мин',
           difficulty: 'Легко',
-          photo: makeSvgFood('#2aabee', '#72c6f0', '🥞'),
+          photo: makeSvgFood('#f0dcc2', '#e5c199', '🥞'),
           ingredients: ['Мука — 200 г', 'Молоко — 250 мл', 'Яйцо — 1 шт', 'Сахар — 2 ст. л.', 'Разрыхлитель — 1 ч. л.', 'Сливочное масло — 30 г'],
           steps: [
             'Смешайте муку, сахар и разрыхлитель в глубокой миске.',
@@ -1084,8 +1274,8 @@
           category: 'main',
           time: '25 мин',
           difficulty: 'Средне',
-          photo: makeSvgFood('#229ed9', '#38bdf8', '🍝'),
-          ingredients: ['Спагетти — 250 г', 'Бекон или гуанчале — 120 г', 'Яичные желтки — 3 шт', 'Пармезан — 60 г', 'Чёрный перец — по вкусу'],
+          photo: makeSvgFood('#e6d5b8', '#c8b594', '🍝'),
+          ingredients: ['Спагетти — 250 г', 'Бекон — 120 г', 'Яичные желтки — 3 шт', 'Пармезан — 60 г', 'Чёрный перец — по вкусу'],
           steps: [
             'Отварите спагетти в подсоленной воде до состояния аль денте.',
             'Обжарьте нарезанный бекон до хрустящей корочки.',
@@ -1094,41 +1284,12 @@
           ]
         },
         {
-          id: 'r3',
-          title: 'Греческий салат',
-          category: 'salads',
-          time: '10 мин',
-          difficulty: 'Легко',
-          photo: makeSvgFood('#0ea5e9', '#10b981', '🥗'),
-          ingredients: ['Помидоры — 2 шт', 'Огурцы — 2 шт', 'Сыр фета — 120 г', 'Маслины — 60 г', 'Оливковое масло — 2 ст. л.', 'Орегано — щепотка'],
-          steps: [
-            'Крупно нарежьте помидоры и огурцы.',
-            'Добавьте маслины и кубики сыра фета.',
-            'Полейте оливковым маслом, посыпьте орегано и аккуратно перемешайте.'
-          ]
-        },
-        {
-          id: 'r4',
-          title: 'Авокадо-тост с яйцом пашот',
-          category: 'breakfast',
-          time: '15 мин',
-          difficulty: 'Легко',
-          photo: makeSvgFood('#06b6d4', '#2ea653', '🥑'),
-          ingredients: ['Хлеб на закваске — 2 ломтика', 'Авокадо — 1 шт', 'Яйца — 2 шт', 'Лимонный сок — 1 ч. л.', 'Соль и перец — по вкусу'],
-          steps: [
-            'Подсушите ломтики хлеба в тостере или на сухой сковороде.',
-            'Разомните авокадо вилкой с лимонным соком, солью и перцем.',
-            'Отварите яйца пашот в кипящей воде с ложкой уксуса 3 минуты.',
-            'Выложите авокадо на тосты, сверху аккуратно разместите яйца пашот.'
-          ]
-        },
-        {
           id: 'r5',
           title: 'Ягодный чизкейк',
           category: 'desserts',
           time: '45 мин',
           difficulty: 'Средне',
-          photo: makeSvgFood('#2481cc', '#ec4899', '🍰'),
+          photo: makeSvgFood('#ebd1d6', '#d8b4bc', '🍰'),
           ingredients: ['Творожный сыр — 400 г', 'Печенье — 200 г', 'Сливочное масло — 80 г', 'Сахарная пудра — 100 г', 'Ягоды — 150 г'],
           steps: [
             'Измельчите печенье в крошку и смешайте с растопленным маслом, утрамбуйте в форму.',
@@ -1170,7 +1331,6 @@
 
       // --- Cloud Sync (D1 API) for categories & recipes; shopping stays localStorage ---
       const API_BASE = '/api';
-      let isCloudConnected = false;
       let isSyncing = false;
 
       async function apiFetch(path, options = {}) {
@@ -1193,7 +1353,6 @@
             apiFetch('/categories'),
             apiFetch('/recipes')
           ]);
-          isCloudConnected = true;
           if (Array.isArray(catRes.categories) && catRes.categories.length > 0) {
             categories = catRes.categories;
             saveJSON(STORAGE_KEYS.categories, categories);
@@ -1202,16 +1361,13 @@
             recipes = recRes.recipes;
             saveJSON(STORAGE_KEYS.recipes, recipes);
           }
-          renderCategories();
-          renderRecipes();
+          renderAll();
         } catch (err) {
-          isCloudConnected = false;
           console.warn('Cloud sync unavailable, using local cache:', err);
         } finally {
           isSyncing = false;
         }
       }
-
 
       const $ = (id) => document.getElementById(id);
 
@@ -1247,7 +1403,8 @@
         $('viewRecipes').classList.toggle('hidden', !isRecipes);
         $('viewShopping').classList.toggle('hidden', isRecipes);
         $('searchBarWrap').classList.toggle('hidden', !isRecipes);
-        $('headerTitle').textContent = isRecipes ? 'Рецепты' : 'Список покупок';
+        $('headerTitle').textContent = isRecipes ? 'Книга рецептов' : 'Список покупок';
+        $('headerSubtitle').textContent = isRecipes ? 'Что приготовим сегодня? 🌿' : 'Сохраняется локально на этом устройстве';
         $('tabRecipes').classList.toggle('active', isRecipes);
         $('tabShopping').classList.toggle('active', !isRecipes);
         if (!isRecipes) renderShopping();
@@ -1276,35 +1433,80 @@
           .replace(/"/g, '&quot;');
       }
 
-      // Categories
-      function renderCategories() {
-        const strip = $('categoriesStrip');
-        const parts = [];
-        parts.push(`<button class="cat-chip ${activeCategory === 'all' ? 'active' : ''}" data-cat="all">✨ Все</button>`);
-        for (const cat of categories) {
-          const delBtn = !cat.system
-            ? `<span class="cat-del-x" data-del-cat="${esc(cat.id)}" title="Удалить категорию">✕</span>`
-            : '';
-          parts.push(
-            `<button class="cat-chip ${activeCategory === cat.id ? 'active' : ''}" data-cat="${esc(cat.id)}">
-              <span>${esc(cat.emoji)}</span><span>${esc(cat.name)}</span>${delBtn}
-            </button>`
-          );
-        }
-        parts.push(`<button class="cat-chip add-cat" id="openAddCatBtn">＋ Категория</button>`);
-        strip.innerHTML = parts.join('');
+      function recipeCountWord(n) {
+        const m = n % 10, h = n % 100;
+        if (m === 1 && h !== 11) return 'рецепт';
+        if (m >= 2 && m <= 4 && (h < 10 || h >= 20)) return 'рецепта';
+        return 'рецептов';
+      }
 
-        strip.querySelectorAll('[data-cat]').forEach((btn) => {
-          btn.addEventListener('click', (e) => {
+      function renderFeatured() {
+        const sec = $('featuredSection');
+        if (recipes.length === 0 || searchQuery || activeCategory !== 'all') {
+          sec.classList.add('hidden');
+          return;
+        }
+        sec.classList.remove('hidden');
+        const feat = recipes[0];
+        const imgSrc = feat.photo || makeSvgFood('#b9d9be', '#eef2ec', '🥗');
+        sec.innerHTML = `
+          <div class="section-header">
+            <h2 class="section-title">Рецепт дня</h2>
+          </div>
+          <div class="featured-card" data-recipe-id="${esc(feat.id)}">
+            <div class="featured-info">
+              <span class="featured-badge">Рецепт дня</span>
+              <div class="featured-title">${esc(feat.title)}</div>
+              <div class="featured-meta">⏱ ${esc(feat.time || '—')} • ${esc(feat.difficulty || 'Средне')}</div>
+              <div>
+                <span class="featured-btn">Смотреть рецепт →</span>
+              </div>
+            </div>
+            <div class="featured-img-wrap">
+              <img class="featured-img" src="${esc(imgSrc)}" alt="${esc(feat.title)}" />
+            </div>
+          </div>
+        `;
+        sec.querySelector('[data-recipe-id]').addEventListener('click', () => openRecipeDetail(feat.id));
+      }
+
+      // Categories Grid
+      function renderCategories() {
+        const grid = $('categoriesGrid');
+        const parts = [];
+        for (const cat of categories) {
+          const count = recipes.filter((r) => r.category === cat.id).length;
+          const delBtn = !cat.system
+            ? `<button type="button" class="cat-card-del" data-del-cat="${esc(cat.id)}" title="Удалить">✕</button>`
+            : '';
+          parts.push(`
+            <div class="cat-card ${activeCategory === cat.id ? 'active' : ''}" data-cat="${esc(cat.id)}" role="button" tabindex="0">
+              ${delBtn}
+              <div class="cat-card-emoji">${esc(cat.emoji)}</div>
+              <div class="cat-card-name">${esc(cat.name)}</div>
+              <div class="cat-card-count">${count} ${recipeCountWord(count)}</div>
+            </div>
+          `);
+        }
+        parts.push(`
+          <button type="button" class="cat-card add-new" id="openAddCatBtn">
+            <div style="font-size:22px; font-weight:700;">＋</div>
+            <div style="font-size:12px; font-weight:600;">Категория</div>
+          </button>
+        `);
+        grid.innerHTML = parts.join('');
+
+        grid.querySelectorAll('[data-cat]').forEach((card) => {
+          card.addEventListener('click', (e) => {
             const del = e.target.closest('[data-del-cat]');
             if (del) {
               e.stopPropagation();
               deleteCategory(del.dataset.delCat);
               return;
             }
-            activeCategory = btn.dataset.cat;
-            renderCategories();
-            renderRecipes();
+            const id = card.dataset.cat;
+            activeCategory = activeCategory === id ? 'all' : id;
+            renderAll();
           });
         });
 
@@ -1327,8 +1529,7 @@
         if (activeCategory === catId) activeCategory = 'all';
         saveJSON(STORAGE_KEYS.categories, categories);
         saveJSON(STORAGE_KEYS.recipes, recipes);
-        renderCategories();
-        renderRecipes();
+        renderAll();
         showToast('Категория удалена');
         apiFetch('/categories/' + encodeURIComponent(catId), { method: 'DELETE' }).catch(() => {
           showToast('Ошибка удаления категории на сервере');
@@ -1357,8 +1558,7 @@
         saveJSON(STORAGE_KEYS.categories, categories);
         activeCategory = newCat.id;
         closeModal('addCategoryModal');
-        renderCategories();
-        renderRecipes();
+        renderAll();
         showToast(`Добавлена категория «${name}»`);
         apiFetch('/categories', {
           method: 'POST',
@@ -1373,7 +1573,7 @@
         clearTimeout(searchTimer);
         searchTimer = setTimeout(() => {
           searchQuery = val.trim().toLowerCase();
-          renderRecipes();
+          renderAll();
         }, 150);
       });
 
@@ -1381,7 +1581,7 @@
         $('searchInput').value = '';
         $('searchClearBtn').classList.remove('visible');
         searchQuery = '';
-        renderRecipes();
+        renderAll();
       });
 
       $('resetFiltersBtn').addEventListener('click', () => {
@@ -1389,8 +1589,7 @@
         searchQuery = '';
         $('searchInput').value = '';
         $('searchClearBtn').classList.remove('visible');
-        renderCategories();
-        renderRecipes();
+        renderAll();
       });
 
       function getCategoryLabel(catId) {
@@ -1406,13 +1605,12 @@
           return matchCat && matchSearch;
         });
 
-        const word = (n) => {
-          const m = n % 10, h = n % 100;
-          if (m === 1 && h !== 11) return 'рецепт';
-          if (m >= 2 && m <= 4 && (h < 10 || h >= 20)) return 'рецепта';
-          return 'рецептов';
-        };
-        $('recipesCountText').textContent = `${filtered.length} ${word(filtered.length)}`;
+        $('recipesSectionTitle').textContent =
+          activeCategory !== 'all'
+            ? (categories.find((c) => c.id === activeCategory)?.name || 'Рецепты')
+            : (searchQuery ? 'Результаты поиска' : 'Недавние');
+
+        $('recipesCountText').textContent = `${filtered.length} ${recipeCountWord(filtered.length)}`;
         $('resetFiltersBtn').classList.toggle('hidden', activeCategory === 'all' && !searchQuery);
 
         const grid = $('recipesGrid');
@@ -1430,7 +1628,7 @@
         }
 
         grid.innerHTML = filtered.map((r) => {
-          const imgSrc = r.photo || makeSvgFood('#2aabee', '#229ed9', '🍽️');
+          const imgSrc = r.photo || makeSvgFood('#b9d9be', '#eef2ec', '🍽️');
           return `
             <article class="recipe-card" data-recipe-id="${esc(r.id)}">
               <div class="recipe-img-wrap">
@@ -1441,8 +1639,7 @@
                 <h3 class="recipe-title">${esc(r.title)}</h3>
                 <div class="recipe-meta">
                   <span>⏱ ${esc(r.time || '—')}</span>
-                  <span>📊 ${esc(r.difficulty || 'Средне')}</span>
-                  <span>🥗 ${r.ingredients.length}</span>
+                  <span>${esc(r.difficulty || 'Средне')}</span>
                 </div>
               </div>
             </article>`;
@@ -1453,12 +1650,18 @@
         });
       }
 
+      function renderAll() {
+        renderFeatured();
+        renderCategories();
+        renderRecipes();
+      }
+
       // Open Recipe Detail
       function openRecipeDetail(id) {
         const r = recipes.find((x) => x.id === id);
         if (!r) return;
         $('detailTitle').textContent = r.title;
-        const imgSrc = r.photo || makeSvgFood('#2aabee', '#229ed9', '🍽️');
+        const imgSrc = r.photo || makeSvgFood('#b9d9be', '#eef2ec', '🍽️');
 
         const ingHtml = r.ingredients.map((item, idx) => `
           <div class="ing-row">
@@ -1484,7 +1687,7 @@
 
           <div class="detail-block-title">
             <span>Продукты</span>
-            <button class="btn-secondary" id="addAllIngBtn" style="height: 34px; font-size: 13px;">＋ Все в покупки</button>
+            <button class="btn-secondary" id="addAllIngBtn" style="height: 34px; font-size: 12px;">＋ Все в покупки</button>
           </div>
           <div>${ingHtml}</div>
 
@@ -1529,13 +1732,11 @@
           recipes = recipes.filter((x) => x.id !== id);
           saveJSON(STORAGE_KEYS.recipes, recipes);
           closeModal('detailModal');
-          renderRecipes();
+          renderAll();
           showToast('Рецепт удалён');
           apiFetch('/recipes/' + encodeURIComponent(id), { method: 'DELETE' })
             .then(() => syncFromCloud())
-            .catch(() => {
-              showToast('Ошибка удаления рецепта на сервере');
-            });
+            .catch(() => showToast('Ошибка удаления рецепта на сервере'));
         });
 
         openModal('detailModal');
@@ -1630,7 +1831,7 @@
         const category = $('rCategory').value || 'main';
         const time = $('rTime').value.trim() || '30 мин';
         const difficulty = $('rDifficulty').value;
-        const photo = uploadedPhotoData || $('rPhotoUrl').value.trim() || makeSvgFood('#2aabee', '#229ed9', '🍽️');
+        const photo = uploadedPhotoData || $('rPhotoUrl').value.trim() || makeSvgFood('#b9d9be', '#eef2ec', '🍽️');
 
         const ingredients = Array.from($('ingFieldsList').querySelectorAll('input'))
           .map((i) => i.value.trim()).filter(Boolean);
@@ -1648,7 +1849,7 @@
           const updatedId = editingRecipeId;
           saveJSON(STORAGE_KEYS.recipes, recipes);
           closeModal('addRecipeModal');
-          renderRecipes();
+          renderAll();
           openRecipeDetail(updatedId);
           showToast('Рецепт обновлён');
           apiFetch('/recipes/' + encodeURIComponent(updatedId), {
@@ -1660,7 +1861,7 @@
           recipes.unshift(created);
           saveJSON(STORAGE_KEYS.recipes, recipes);
           closeModal('addRecipeModal');
-          renderRecipes();
+          renderAll();
           showToast('Рецепт добавлен');
           apiFetch('/recipes', {
             method: 'POST',
@@ -1764,8 +1965,7 @@
       });
 
       // Init
-      renderCategories();
-      renderRecipes();
+      renderAll();
       updateShopBadge();
       syncFromCloud();
       document.addEventListener('visibilitychange', () => {
