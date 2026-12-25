@@ -1168,6 +1168,48 @@
       let editingRecipeId = null;
       let searchTimer = null;
 
+      // --- Cloud Sync (D1 API) for categories & recipes; shopping stays localStorage ---
+      const API_BASE = '/api';
+      let isCloudConnected = false;
+
+      async function apiFetch(path, options = {}) {
+        const res = await fetch(API_BASE + path, {
+          headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+          ...options
+        });
+        if (!res.ok) {
+          const text = await res.text().catch(() => '');
+          throw new Error(text || ('HTTP ' + res.status));
+        }
+        return res.json();
+      }
+
+      async function syncFromCloud() {
+        try {
+          const [catRes, recRes] = await Promise.all([
+            apiFetch('/categories'),
+            apiFetch('/recipes')
+          ]);
+          isCloudConnected = true;
+          if (Array.isArray(catRes.categories) && catRes.categories.length > 0) {
+            categories = catRes.categories;
+            saveJSON(STORAGE_KEYS.categories, categories);
+          }
+          if (Array.isArray(recRes.recipes)) {
+            if (recRes.recipes.length > 0) {
+              recipes = recRes.recipes;
+              saveJSON(STORAGE_KEYS.recipes, recipes);
+            }
+          }
+          renderCategories();
+          renderRecipes();
+        } catch (err) {
+          isCloudConnected = false;
+          console.warn('Cloud sync unavailable, using local cache:', err);
+        }
+      }
+
+
       const $ = (id) => document.getElementById(id);
 
       // Theme
@@ -1285,6 +1327,9 @@
         renderCategories();
         renderRecipes();
         showToast('Категория удалена');
+        apiFetch('/categories/' + encodeURIComponent(catId), { method: 'DELETE' }).catch(() => {
+          showToast('Ошибка удаления категории на сервере');
+        });
       }
 
       function renderEmojiPicker() {
@@ -1312,6 +1357,10 @@
         renderCategories();
         renderRecipes();
         showToast(`Добавлена категория «${name}»`);
+        apiFetch('/categories', {
+          method: 'POST',
+          body: JSON.stringify(newCat)
+        }).catch(() => showToast('Сохранено локально (нет связи с сервером)'));
       });
 
       // Search
@@ -1479,6 +1528,9 @@
           closeModal('detailModal');
           renderRecipes();
           showToast('Рецепт удалён');
+          apiFetch('/recipes/' + encodeURIComponent(id), { method: 'DELETE' }).catch(() => {
+            showToast('Ошибка удаления рецепта на сервере');
+          });
         });
 
         openModal('detailModal');
@@ -1586,21 +1638,29 @@
         }
 
         if (editingRecipeId) {
-          recipes = recipes.map((item) =>
-            item.id === editingRecipeId ? { ...item, title, category, time, difficulty, photo, ingredients, steps } : item
-          );
+          const updated = { id: editingRecipeId, title, category, time, difficulty, photo, ingredients, steps };
+          recipes = recipes.map((item) => item.id === editingRecipeId ? { ...item, ...updated } : item);
           const updatedId = editingRecipeId;
           saveJSON(STORAGE_KEYS.recipes, recipes);
           closeModal('addRecipeModal');
           renderRecipes();
           openRecipeDetail(updatedId);
           showToast('Рецепт обновлён');
+          apiFetch('/recipes/' + encodeURIComponent(updatedId), {
+            method: 'PUT',
+            body: JSON.stringify(updated)
+          }).catch(() => showToast('Сохранено локально (нет связи с сервером)'));
         } else {
-          recipes.unshift({ id: 'r_' + Date.now(), title, category, time, difficulty, photo, ingredients, steps });
+          const created = { id: 'r_' + Date.now(), title, category, time, difficulty, photo, ingredients, steps };
+          recipes.unshift(created);
           saveJSON(STORAGE_KEYS.recipes, recipes);
           closeModal('addRecipeModal');
           renderRecipes();
           showToast('Рецепт добавлен');
+          apiFetch('/recipes', {
+            method: 'POST',
+            body: JSON.stringify(created)
+          }).catch(() => showToast('Сохранено локально (нет связи с сервером)'));
         }
       });
 
@@ -1702,6 +1762,7 @@
       renderCategories();
       renderRecipes();
       updateShopBadge();
+      syncFromCloud();
     })();
   </script>
 

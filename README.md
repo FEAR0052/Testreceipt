@@ -1,52 +1,28 @@
-# Книга Рецептов — Telegram Glass
+# Книга Рецептов — Telegram Glass (Cloudflare D1 + Worker)
 
-Мобильно-оптимизированное веб-приложение (PWA) для хранения рецептов и ведения общего списка покупок в стиле **Telegram Glass**. Работает полностью в браузере, поддерживает светлую/тёмную темы и офлайн-режим (Service Worker + `localStorage`).
+Мобильно-оптимизированное веб-приложение (PWA) в стиле **Telegram Glass**.
 
-## Структура репозитория
+- **Рецепты и категории** синхронизируются для всех пользователей через **Cloudflare D1** (общая база SQLite в Cloudflare).
+- **Список покупок** остаётся **локальным** на каждом устройстве (`localStorage`).
 
-- `index.html` — само приложение (HTML, CSS, JS).
-- `manifest.json` — манифест PWA для установки на экран телефона.
+## Структура проекта
+
+- `index.html` — фронтенд приложения (Telegram Glass, PWA).
+- `src/worker.js` — Cloudflare Worker с API (`/api/recipes`, `/api/categories`) и отдачей статики через `env.ASSETS`.
+- `schema.sql` — SQL-схема таблиц `categories` и `recipes` для Cloudflare D1.
+- `wrangler.jsonc` — конфиг Cloudflare Workers + Assets + D1 binding.
+- `manifest.json` — манифест PWA.
 - `sw.js` — Service Worker для кэширования и офлайн-работы.
-- `_headers` — заголовки безопасности и кэширования для Cloudflare Pages.
-- `_redirects` — SPA fallback (`/* /index.html 200`) для Cloudflare Pages.
-- `.gitignore` — исключение служебных файлов.
+- `_headers` — заголовки безопасности и кэширования.
+- `.assetsignore` — исключает служебные файлы из публичной раздачи.
 
-## 1. Загрузка в репозиторий GitHub
+## Настройка Cloudflare D1 (один раз)
 
-### Вариант A: через веб-интерфейс GitHub (без консоли)
-1. Войдите в GitHub и нажмите **New repository**.
-2. Введите имя репозитория (например, `recipes-app`), выберите **Public** или **Private** и нажмите **Create repository**.
-3. Нажмите **uploading an existing file** и перетащите все распакованные файлы из архива (`index.html`, `manifest.json`, `sw.js`, `_headers`, `_redirects`, `.gitignore`, `README.md`).
-4. Нажмите **Commit changes**.
+1. Зайдите в панель **Cloudflare** → **Storage & Databases** → **D1 SQL Database** → **Create**.
+2. Назовите базу `recipes-db` и нажмите **Create**.
+3. Скопируйте **Database ID** и вставьте его в файл `wrangler.jsonc` вместо `ЗАМЕНИТЕ_НА_ВАШ_DATABASE_ID`.
+4. Откройте созданную базу → вкладка **Console** → вставьте содержимое файла `schema.sql` и нажмите **Execute**.
+5. Загрузите обновлённые файлы в ваш репозиторий GitHub (сделайте `git push` или загрузите через веб-интерфейс).
+6. Cloudflare автоматически пересоберёт и задеплоит проект командой `npx wrangler deploy`.
 
-### Вариант B: через Git в терминале
-```bash
-git init
-git add .
-git commit -m "Initial commit: Recipes Telegram Glass PWA"
-git branch -M main
-git remote add origin https://github.com/<ваш-логин>/<имя-репозитория>.git
-git push -u origin main
-```
-
-## 2. Настройка в Cloudflare Pages
-
-1. Откройте панель **Cloudflare** → **Workers & Pages** → **Create** → вкладка **Pages**.
-2. Выберите **Connect to Git** и подключите ваш аккаунт GitHub.
-3. Выберите созданный репозиторий (`recipes-app`) и нажмите **Begin setup**.
-4. Укажите настройки сборки:
-   - **Project name:** `recipes-app` (или любое удобное имя).
-   - **Production branch:** `main`.
-   - **Framework preset:** `None`.
-   - **Build command:** оставьте пустым.
-   - **Build output directory:** `/` (или оставьте пустым / `.` — в зависимости от формы, корень репозитория).
-5. Нажмите **Save and Deploy**.
-
-После завершения деплоя вы получите ссылку вида `https://<project-name>.pages.dev`.
-
-## 3. Установка на телефон (PWA)
-
-- **iPhone (Safari):** откройте ссылку → **Поделиться** → **На экран «Домой»**.
-- **Android (Chrome):** откройте ссылку → меню (⋮) → **Установить приложение** (или **Добавить на гл. экран**).
-
-При каждом следующем `git push` в ветку `main` Cloudflare Pages автоматически обновит сайт.
+После деплоя любые добавленные, изменённые или удалённые рецепты и категории будут видны **на всех устройствах** по вашей ссылке. Список покупок у каждого пользователя останется своим.

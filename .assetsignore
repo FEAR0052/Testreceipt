@@ -2,3 +2,5 @@ README.md
 .gitignore
 .assetsignore
 wrangler.jsonc
+schema.sql
+src/
