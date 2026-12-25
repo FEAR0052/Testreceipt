@@ -13,14 +13,23 @@
   <title>Книга рецептов</title>
   <style>
     :root {
+      /* Dynamic Glass Controls (overridden by appearance settings) */
+      --card-alpha: 0.58;
+      --bar-alpha: 0.56;
+      --glass-blur: 22px;
+
+      /* Palette: Sage & Beige (default) */
       --bg: #eef2ec;
       --bg-grad-1: rgba(186, 214, 190, 0.55);
       --bg-grad-2: rgba(240, 224, 200, 0.52);
       --bg-grad-3: rgba(204, 224, 208, 0.45);
-      --surface: rgba(255, 255, 255, 0.58);
-      --surface-strong: rgba(255, 255, 255, 0.90);
-      --surface-muted: rgba(255, 255, 255, 0.42);
-      --glass-bar: rgba(255, 255, 255, 0.56);
+      --surface-rgb: 255, 255, 255;
+      --surface-muted-rgb: 255, 255, 255;
+      --glass-bar-rgb: 255, 255, 255;
+      --surface: rgba(var(--surface-rgb), var(--card-alpha));
+      --surface-strong: rgba(var(--surface-rgb), 0.92);
+      --surface-muted: rgba(var(--surface-muted-rgb), calc(var(--card-alpha) * 0.72));
+      --glass-bar: rgba(var(--glass-bar-rgb), var(--bar-alpha));
       --glass-border: rgba(255, 255, 255, 0.78);
       --border-subtle: rgba(34, 48, 38, 0.08);
       --text: #1c241f;
@@ -28,7 +37,7 @@
       --accent: #3d6b52;
       --accent-dark: #2d513e;
       --accent-soft: rgba(61, 107, 82, 0.14);
-      --pill-bg: rgba(255, 255, 255, 0.72);
+      --pill-bg: rgba(255, 255, 255, 0.74);
       --danger: #d94646;
       --success: #2f8f5b;
       --shadow-card: 0 10px 30px rgba(32, 46, 36, 0.07);
@@ -46,10 +55,10 @@
       --bg-grad-1: rgba(48, 82, 62, 0.42);
       --bg-grad-2: rgba(92, 74, 52, 0.28);
       --bg-grad-3: rgba(32, 54, 42, 0.45);
-      --surface: rgba(28, 36, 31, 0.58);
+      --surface-rgb: 28, 36, 31;
+      --surface-muted-rgb: 38, 48, 42;
+      --glass-bar-rgb: 26, 34, 29;
       --surface-strong: rgba(24, 31, 27, 0.94);
-      --surface-muted: rgba(38, 48, 42, 0.52);
-      --glass-bar: rgba(26, 34, 29, 0.62);
       --glass-border: rgba(255, 255, 255, 0.14);
       --border-subtle: rgba(255, 255, 255, 0.08);
       --text: #f2f5f2;
@@ -62,6 +71,75 @@
       --success: #5cd18a;
       --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.34);
       --shadow-bar: 0 16px 40px rgba(0, 0, 0, 0.52);
+    }
+
+    /* Palette: Warm Linen & Terracotta */
+    [data-palette="terracotta"] {
+      --bg: #f6efe9;
+      --bg-grad-1: rgba(235, 198, 174, 0.55);
+      --bg-grad-2: rgba(244, 224, 196, 0.55);
+      --bg-grad-3: rgba(226, 194, 178, 0.40);
+      --accent: #b5654d;
+      --accent-dark: #8f4b37;
+      --accent-soft: rgba(181, 101, 77, 0.14);
+    }
+    [data-theme="dark"][data-palette="terracotta"] {
+      --bg: #171210;
+      --bg-grad-1: rgba(112, 64, 48, 0.38);
+      --bg-grad-2: rgba(96, 72, 48, 0.28);
+      --bg-grad-3: rgba(68, 44, 36, 0.42);
+      --surface-rgb: 38, 30, 27;
+      --surface-muted-rgb: 48, 38, 34;
+      --glass-bar-rgb: 34, 27, 24;
+      --accent: #df9078;
+      --accent-dark: #c4745c;
+      --accent-soft: rgba(223, 144, 120, 0.20);
+    }
+
+    /* Palette: Nordic Mist / Slate */
+    [data-palette="slate"] {
+      --bg: #edf1f5;
+      --bg-grad-1: rgba(184, 206, 226, 0.55);
+      --bg-grad-2: rgba(214, 224, 235, 0.52);
+      --bg-grad-3: rgba(196, 210, 224, 0.45);
+      --accent: #476c8a;
+      --accent-dark: #335169;
+      --accent-soft: rgba(71, 108, 138, 0.14);
+    }
+    [data-theme="dark"][data-palette="slate"] {
+      --bg: #0f1419;
+      --bg-grad-1: rgba(46, 74, 98, 0.42);
+      --bg-grad-2: rgba(58, 72, 88, 0.30);
+      --bg-grad-3: rgba(30, 48, 66, 0.44);
+      --surface-rgb: 26, 33, 40;
+      --surface-muted-rgb: 35, 44, 54;
+      --glass-bar-rgb: 23, 30, 36;
+      --accent: #82b1d6;
+      --accent-dark: #6393ba;
+      --accent-soft: rgba(130, 177, 214, 0.20);
+    }
+
+    /* Palette: Olive & Honey */
+    [data-palette="olive"] {
+      --bg: #f2f1e8;
+      --bg-grad-1: rgba(212, 216, 176, 0.55);
+      --bg-grad-2: rgba(242, 224, 178, 0.50);
+      --bg-grad-3: rgba(206, 214, 184, 0.42);
+      --accent: #6c7a38;
+      --accent-dark: #525e28;
+      --accent-soft: rgba(108, 122, 56, 0.14);
+    }
+    [data-theme="dark"][data-palette="olive"] {
+      --bg: #14150f;
+      --bg-grad-1: rgba(78, 86, 44, 0.38);
+      --bg-grad-2: rgba(98, 82, 38, 0.26);
+      --bg-grad-3: rgba(52, 58, 30, 0.42);
+      --surface-rgb: 34, 36, 26;
+      --surface-muted-rgb: 44, 47, 34;
+      --glass-bar-rgb: 30, 32, 23;
+      --accent: #b8c96b;
+      --accent-dark: #9cae50;
+      --accent-soft: rgba(184, 201, 107, 0.20);
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
@@ -82,102 +160,43 @@
 
     button, input, textarea, select { font-family: inherit; color: inherit; }
     button { border: none; background: none; cursor: pointer; }
-
     .hidden { display: none !important; }
 
     /* Auth Screen */
-    .auth-screen {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px 18px;
-    }
-
+    .auth-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 18px; }
     .auth-card {
-      width: 100%;
-      max-width: 400px;
-      padding: 28px 22px 24px;
-      border-radius: 30px;
-      background: var(--surface);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(26px) saturate(180%);
-      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      width: 100%; max-width: 400px; padding: 28px 22px 24px; border-radius: 30px;
+      background: var(--surface); border: 1px solid var(--glass-border);
+      backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
       box-shadow: var(--shadow-card);
     }
-
     .auth-logo {
-      width: 64px;
-      height: 64px;
-      border-radius: 20px;
+      width: 64px; height: 64px; border-radius: 20px;
       background: linear-gradient(135deg, var(--accent), var(--accent-dark));
-      color: #fff;
-      font-size: 32px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 0 auto 14px;
-      box-shadow: 0 10px 24px rgba(61, 107, 82, 0.25);
+      color: #fff; font-size: 32px; display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 14px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
     }
-
     .auth-title { text-align: center; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
     .auth-sub { text-align: center; font-size: 14px; color: var(--text-secondary); margin: 4px 0 20px; }
-
     .auth-tabs {
-      display: flex;
-      padding: 4px;
-      border-radius: 999px;
-      background: var(--surface-muted);
-      border: 1px solid var(--border-subtle);
-      margin-bottom: 18px;
+      display: flex; padding: 4px; border-radius: 999px;
+      background: var(--surface-muted); border: 1px solid var(--border-subtle); margin-bottom: 18px;
     }
+    .auth-tab { flex: 1; height: 36px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+    .auth-tab.active { background: var(--pill-bg); color: var(--text); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06); }
+    .auth-error { background: rgba(217, 70, 70, 0.12); color: var(--danger); border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
 
-    .auth-tab {
-      flex: 1;
-      height: 36px;
-      border-radius: 999px;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      transition: background 0.18s, color 0.18s;
-    }
-
-    .auth-tab.active {
-      background: var(--pill-bg);
-      color: var(--text);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-    }
-
-    .auth-error {
-      background: rgba(217, 70, 70, 0.12);
-      color: var(--danger);
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 13px;
-      font-weight: 500;
-      margin-bottom: 12px;
-    }
-
-    .app-shell {
-      max-width: 520px;
-      margin: 0 auto;
-      min-height: 100vh;
-      padding-bottom: calc(112px + var(--safe-bottom));
-      position: relative;
-    }
+    .app-shell { max-width: 520px; margin: 0 auto; min-height: 100vh; padding-bottom: calc(112px + var(--safe-bottom)); position: relative; }
 
     /* Header */
     .header {
-      padding: calc(16px + var(--safe-top)) 18px 14px;
-      position: sticky;
-      top: 0;
-      z-index: 30;
+      padding: calc(16px + var(--safe-top)) 18px 14px; position: sticky; top: 0; z-index: 30;
       background: var(--glass-bar);
-      backdrop-filter: blur(24px) saturate(180%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
       border-bottom: 1px solid var(--glass-border);
     }
-
     .header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
     .app-title { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
     .app-subtitle { font-size: 13px; color: var(--text-secondary); margin-top: 3px; font-weight: 500; }
@@ -187,8 +206,9 @@
       width: 38px; height: 38px; border-radius: 50%;
       display: inline-flex; align-items: center; justify-content: center;
       background: var(--surface); border: 1px solid var(--glass-border);
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-      box-shadow: 0 4px 14px rgba(32, 46, 36, 0.06);
+      backdrop-filter: blur(calc(var(--glass-blur) * 0.6));
+      -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.6));
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
       font-size: 17px; transition: transform 0.15s ease;
     }
     .icon-btn:active { transform: scale(0.92); }
@@ -219,17 +239,17 @@
     .featured-card {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
       padding: 18px 16px 18px 18px; border-radius: var(--radius-xl);
-      background: linear-gradient(135deg, rgba(255,255,255,0.72), rgba(242,246,240,0.56));
-      border: 1px solid var(--glass-border); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      background: var(--surface); border: 1px solid var(--glass-border);
+      backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur));
       box-shadow: var(--shadow-card); cursor: pointer;
     }
-    [data-theme="dark"] .featured-card { background: linear-gradient(135deg, rgba(38,48,42,0.72), rgba(24,31,27,0.62)); }
     .featured-info { flex: 1; min-width: 0; }
     .featured-badge { display: inline-block; font-size: 11px; font-weight: 700; background: var(--pill-bg); border: 1px solid var(--glass-border); padding: 4px 10px; border-radius: 999px; margin-bottom: 8px; }
     .featured-title { font-size: 20px; font-weight: 800; line-height: 1.2; margin-bottom: 8px; }
     .featured-meta { display: inline-flex; font-size: 12px; font-weight: 600; color: var(--text-secondary); background: var(--surface-muted); padding: 4px 10px; border-radius: 999px; margin-bottom: 12px; }
     .featured-btn { display: inline-flex; font-size: 13px; font-weight: 700; background: var(--pill-bg); border: 1px solid var(--glass-border); padding: 7px 13px; border-radius: 999px; }
-    .featured-img-wrap { width: 116px; height: 116px; flex: 0 0 116px; border-radius: 50%; overflow: hidden; border: 3px solid rgba(255,255,255,0.8); box-shadow: 0 10px 24px rgba(32,46,36,0.14); }
+    .featured-img-wrap { width: 116px; height: 116px; flex: 0 0 116px; border-radius: 50%; overflow: hidden; border: 3px solid rgba(255,255,255,0.8); box-shadow: 0 10px 24px rgba(0,0,0,0.14); transition: border-radius 0.2s ease; }
+    [data-preview-shape="rounded"] .featured-img-wrap { border-radius: 22px; }
     .featured-img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
     /* Categories Grid */
@@ -237,7 +257,7 @@
     .cat-card {
       position: relative; padding: 14px 10px 12px; border-radius: var(--radius-md);
       background: var(--surface); border: 1px solid var(--glass-border);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur));
       box-shadow: var(--shadow-card); text-align: left; display: flex; flex-direction: column; gap: 6px;
     }
     .cat-card.active { background: var(--accent-soft); border-color: var(--accent); }
@@ -251,6 +271,7 @@
     .recipes-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
     .recipe-card {
       background: var(--surface); border: 1px solid var(--glass-border); border-radius: var(--radius-lg);
+      backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur));
       overflow: hidden; box-shadow: var(--shadow-card); cursor: pointer; display: flex; flex-direction: column;
     }
     .recipe-img-wrap { position: relative; width: 100%; height: 126px; background: var(--surface-muted); overflow: hidden; }
@@ -259,6 +280,16 @@
     .recipe-body { padding: 11px 12px 12px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
     .recipe-title { font-size: 14px; font-weight: 700; line-height: 1.25; }
     .recipe-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); }
+
+    /* Compact Density */
+    [data-density="compact"] .recipes-grid { gap: 8px; }
+    [data-density="compact"] .recipe-img-wrap { height: 96px; }
+    [data-density="compact"] .recipe-body { padding: 8px 10px 9px; gap: 4px; }
+    [data-density="compact"] .recipe-title { font-size: 13px; }
+    [data-density="compact"] .cat-card { padding: 10px 8px 9px; gap: 4px; }
+    [data-density="compact"] .cat-card-emoji { font-size: 22px; }
+    [data-density="compact"] .featured-card { padding: 14px 12px 14px 14px; }
+    [data-density="compact"] .featured-img-wrap { width: 96px; height: 96px; flex: 0 0 96px; }
 
     .empty-state { grid-column: 1 / -1; text-align: center; padding: 36px 20px; background: var(--surface); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
     .empty-emoji { font-size: 40px; margin-bottom: 10px; }
@@ -270,7 +301,7 @@
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       height: 44px; padding: 0 20px; border-radius: 999px;
       background: linear-gradient(135deg, var(--accent), var(--accent-dark));
-      color: #fff; font-size: 15px; font-weight: 600; box-shadow: 0 6px 18px rgba(61,107,82,0.28);
+      color: #fff; font-size: 15px; font-weight: 600; box-shadow: 0 6px 18px rgba(0,0,0,0.16);
     }
     .btn-secondary {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -289,6 +320,47 @@
     }
     .input-field:focus { background: var(--surface-strong); border-color: var(--accent); }
 
+    /* Appearance Controls */
+    .settings-box {
+      padding: 14px; border-radius: 18px;
+      background: var(--surface-muted); border: 1px solid var(--border-subtle);
+      margin-bottom: 14px;
+    }
+    .settings-box-title { font-size: 13px; font-weight: 700; color: var(--text-secondary); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .palette-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .palette-btn {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      border-radius: 14px; background: var(--surface); border: 2px solid transparent;
+      font-size: 13px; font-weight: 600; text-align: left;
+    }
+    .palette-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+    .palette-swatch { width: 22px; height: 22px; border-radius: 50%; flex: 0 0 22px; border: 2px solid rgba(255,255,255,0.85); box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+    .seg-control {
+      display: flex; padding: 3px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border-subtle);
+    }
+    .seg-btn {
+      flex: 1; height: 32px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; color: var(--text-secondary);
+    }
+    .seg-btn.active {
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .slider-row { margin-bottom: 12px; }
+    .slider-row:last-child { margin-bottom: 0; }
+    .slider-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .slider-val { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+    input[type="range"].glass-slider {
+      width: 100%; height: 6px; border-radius: 999px;
+      background: rgba(95, 109, 100, 0.25); outline: none; -webkit-appearance: none; appearance: none;
+    }
+    input[type="range"].glass-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 20px; height: 20px; border-radius: 50%;
+      background: var(--accent); border: 2px solid #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25); cursor: pointer;
+    }
+
     /* Shopping */
     .shop-add-row { display: flex; gap: 8px; margin-bottom: 14px; }
     .shop-card { background: var(--surface); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: 6px 14px; box-shadow: var(--shadow-card); }
@@ -304,7 +376,9 @@
     .tab-bar {
       position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + var(--safe-bottom));
       width: calc(100% - 36px); max-width: 380px; height: 64px; border-radius: 999px;
-      background: var(--glass-bar); backdrop-filter: blur(28px) saturate(190%); -webkit-backdrop-filter: blur(28px) saturate(190%);
+      background: var(--glass-bar);
+      backdrop-filter: blur(var(--glass-blur)) saturate(190%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(190%);
       border: 1px solid var(--glass-border); box-shadow: var(--shadow-bar);
       display: flex; align-items: center; justify-content: space-between; padding: 6px; z-index: 40;
     }
@@ -359,7 +433,7 @@
   </style>
 </head>
 <body>
-  <!-- Auth Screen (shown when not logged in) -->
+  <!-- Auth Screen -->
   <section class="auth-screen" id="authScreen">
     <div class="auth-card">
       <div class="auth-logo">🥗</div>
@@ -391,7 +465,7 @@
     </div>
   </section>
 
-  <!-- Main App Shell (shown when logged in) -->
+  <!-- Main App Shell -->
   <div class="app-shell hidden" id="appShell">
     <header class="header">
       <div class="header-top">
@@ -400,7 +474,7 @@
           <div class="app-subtitle" id="headerSubtitle">Что приготовим сегодня? 🌿</div>
         </div>
         <div class="header-actions">
-          <button class="icon-btn" id="profileBtn" title="Профиль" aria-label="Профиль">👤</button>
+          <button class="icon-btn" id="profileBtn" title="Настройки и профиль" aria-label="Настройки и профиль">👤</button>
           <button class="icon-btn" id="themeToggle" title="Сменить тему" aria-label="Сменить тему">🌙</button>
           <button class="icon-btn" id="openAddRecipeBtn" title="Новый рецепт" aria-label="Новый рецепт">＋</button>
         </div>
@@ -467,7 +541,7 @@
     </button>
   </nav>
 
-  <!-- Modal: Profile -->
+  <!-- Modal: Profile & Appearance Settings -->
   <div class="modal-backdrop" id="profileModal">
     <div class="modal-sheet">
       <div class="sheet-handle"></div>
@@ -475,10 +549,78 @@
         <h2 class="sheet-title">Личный кабинет</h2>
         <button class="icon-btn" data-close="profileModal">✕</button>
       </div>
-      <div style="padding: 14px; border-radius: 18px; background: var(--surface-muted); margin-bottom: 16px;">
+
+      <div class="settings-box">
         <div style="font-size: 17px; font-weight: 700;" id="profileName">—</div>
         <div style="font-size: 14px; color: var(--text-secondary); margin-top: 2px;" id="profileEmail">—</div>
       </div>
+
+      <div class="settings-box">
+        <div class="settings-box-title">Цветовая палитра</div>
+        <div class="palette-grid" id="paletteGrid">
+          <button type="button" class="palette-btn" data-palette-opt="sage">
+            <span class="palette-swatch" style="background: linear-gradient(135deg, #3d6b52, #b9d9be);"></span>
+            <span>Шалфей</span>
+          </button>
+          <button type="button" class="palette-btn" data-palette-opt="terracotta">
+            <span class="palette-swatch" style="background: linear-gradient(135deg, #b5654d, #ebc6ae);"></span>
+            <span>Терракота</span>
+          </button>
+          <button type="button" class="palette-btn" data-palette-opt="slate">
+            <span class="palette-swatch" style="background: linear-gradient(135deg, #476c8a, #b8cee2);"></span>
+            <span>Сланец</span>
+          </button>
+          <button type="button" class="palette-btn" data-palette-opt="olive">
+            <span class="palette-swatch" style="background: linear-gradient(135deg, #6c7a38, #d4d8b0);"></span>
+            <span>Олива</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-box">
+        <div class="settings-box-title">Макет и превью</div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Плотность карточек</span></div>
+          <div class="seg-control">
+            <button type="button" class="seg-btn" data-density-opt="standard">Стандартная</button>
+            <button type="button" class="seg-btn" data-density-opt="compact">Компактная</button>
+          </div>
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Фото «Рецепта дня»</span></div>
+          <div class="seg-control">
+            <button type="button" class="seg-btn" data-shape-opt="circle">Круг</button>
+            <button type="button" class="seg-btn" data-shape-opt="rounded">Скруглённое</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-box">
+        <div class="settings-box-title">Эффект стекла</div>
+        <div class="slider-row">
+          <div class="slider-head">
+            <span>Прозрачность карточек</span>
+            <span class="slider-val" id="cardAlphaVal">58%</span>
+          </div>
+          <input type="range" class="glass-slider" id="cardAlphaSlider" min="25" max="92" step="1" value="58" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head">
+            <span>Прозрачность панелей</span>
+            <span class="slider-val" id="barAlphaVal">56%</span>
+          </div>
+          <input type="range" class="glass-slider" id="barAlphaSlider" min="35" max="92" step="1" value="56" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head">
+            <span>Размытие фона</span>
+            <span class="slider-val" id="blurVal">22 px</span>
+          </div>
+          <input type="range" class="glass-slider" id="blurSlider" min="8" max="32" step="1" value="22" />
+        </div>
+        <button type="button" class="btn-secondary" id="resetAppearanceBtn" style="width: 100%; margin-top: 12px; height: 36px;">Сбросить оформление</button>
+      </div>
+
       <div style="display: flex; flex-direction: column; gap: 10px;">
         <button class="btn-secondary" id="manualSyncBtn" style="width: 100%;">↻ Синхронизировать сейчас</button>
         <button class="btn-danger" id="logoutBtn" style="width: 100%;">Выйти из аккаунта</button>
@@ -582,6 +724,8 @@
     (function () {
       const API_BASE = '/api';
       const THEME_KEY = 'rb_theme_v4';
+      const APPEARANCE_KEY = 'rb_appearance_v1';
+      const DEFAULT_APPEARANCE = { palette: 'sage', cardAlpha: 58, barAlpha: 56, blur: 22, density: 'standard', previewShape: 'circle' };
       const EMOJI_CHOICES = ['🍲', '🍕', '🍣', '🍔', '🌮', '🥐', '🍜', '🥩', '🥦', '🍓', '☕', '🧁', '🥧', '🍱', '🥟'];
 
       const makeSvgFood = (c1, c2, emoji) =>
@@ -609,9 +753,8 @@
 
       const $ = (id) => document.getElementById(id);
 
-      function shopKey() {
-        return currentUser ? 'rb_shopping_' + currentUser.id : 'rb_shopping_guest';
-      }
+      function shopKey() { return currentUser ? 'rb_shopping_' + currentUser.id : 'rb_shopping_guest'; }
+      function appearanceKey() { return currentUser ? 'rb_appearance_' + currentUser.id : APPEARANCE_KEY; }
 
       function loadJSON(key, fallback) {
         try {
@@ -625,6 +768,74 @@
         catch { showToast('Не удалось сохранить (память заполнена)'); }
       }
 
+      // Appearance Settings (palettes + opacity + blur + density + preview shape)
+      let appearance = { ...DEFAULT_APPEARANCE, ...loadJSON(APPEARANCE_KEY, {}) };
+
+      function applyAppearance(cfg) {
+        appearance = { ...DEFAULT_APPEARANCE, ...cfg };
+        const root = document.documentElement;
+        if (appearance.palette === 'sage') {
+          root.removeAttribute('data-palette');
+        } else {
+          root.setAttribute('data-palette', appearance.palette);
+        }
+        root.setAttribute('data-density', appearance.density);
+        root.setAttribute('data-preview-shape', appearance.previewShape);
+        root.style.setProperty('--card-alpha', (appearance.cardAlpha / 100).toFixed(2));
+        root.style.setProperty('--bar-alpha', (appearance.barAlpha / 100).toFixed(2));
+        root.style.setProperty('--glass-blur', appearance.blur + 'px');
+
+        // Sync UI controls
+        $('cardAlphaSlider').value = appearance.cardAlpha;
+        $('cardAlphaVal').textContent = appearance.cardAlpha + '%';
+        $('barAlphaSlider').value = appearance.barAlpha;
+        $('barAlphaVal').textContent = appearance.barAlpha + '%';
+        $('blurSlider').value = appearance.blur;
+        $('blurVal').textContent = appearance.blur + ' px';
+        document.querySelectorAll('[data-palette-opt]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.paletteOpt === appearance.palette);
+        });
+        document.querySelectorAll('[data-density-opt]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.densityOpt === appearance.density);
+        });
+        document.querySelectorAll('[data-shape-opt]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.shapeOpt === appearance.previewShape);
+        });
+
+        saveJSON(appearanceKey(), appearance);
+      }
+
+      applyAppearance(appearance);
+
+      document.querySelectorAll('[data-palette-opt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyAppearance({ ...appearance, palette: btn.dataset.paletteOpt });
+        });
+      });
+      document.querySelectorAll('[data-density-opt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyAppearance({ ...appearance, density: btn.dataset.densityOpt });
+        });
+      });
+      document.querySelectorAll('[data-shape-opt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyAppearance({ ...appearance, previewShape: btn.dataset.shapeOpt });
+        });
+      });
+      $('cardAlphaSlider').addEventListener('input', (e) => {
+        applyAppearance({ ...appearance, cardAlpha: Number(e.target.value) });
+      });
+      $('barAlphaSlider').addEventListener('input', (e) => {
+        applyAppearance({ ...appearance, barAlpha: Number(e.target.value) });
+      });
+      $('blurSlider').addEventListener('input', (e) => {
+        applyAppearance({ ...appearance, blur: Number(e.target.value) });
+      });
+      $('resetAppearanceBtn').addEventListener('click', () => {
+        applyAppearance({ ...DEFAULT_APPEARANCE });
+        showToast('Оформление сброшено');
+      });
+
       async function apiFetch(path, options = {}) {
         const res = await fetch(API_BASE + path, {
           credentials: 'include',
@@ -636,9 +847,7 @@
           throw new Error('Требуется вход');
         }
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data.error || ('HTTP ' + res.status));
-        }
+        if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
         return data;
       }
 
@@ -660,6 +869,7 @@
         $('profileName').textContent = user.display_name || user.email.split('@')[0];
         $('profileEmail').textContent = user.email;
         shopping = loadJSON(shopKey(), []);
+        applyAppearance(loadJSON(appearanceKey(), appearance));
         updateShopBadge();
         syncFromCloud();
       }
@@ -668,10 +878,7 @@
         if (!currentUser || isSyncing) return;
         isSyncing = true;
         try {
-          const [catRes, recRes] = await Promise.all([
-            apiFetch('/categories'),
-            apiFetch('/recipes')
-          ]);
+          const [catRes, recRes] = await Promise.all([apiFetch('/categories'), apiFetch('/recipes')]);
           if (Array.isArray(catRes.categories)) categories = catRes.categories;
           if (Array.isArray(recRes.recipes)) recipes = recRes.recipes;
           renderAll();
@@ -787,10 +994,7 @@
 
       function renderFeatured() {
         const sec = $('featuredSection');
-        if (recipes.length === 0 || searchQuery || activeCategory !== 'all') {
-          sec.classList.add('hidden');
-          return;
-        }
+        if (recipes.length === 0 || searchQuery || activeCategory !== 'all') { sec.classList.add('hidden'); return; }
         sec.classList.remove('hidden');
         const feat = recipes[0];
         const imgSrc = feat.photo || makeSvgFood('#b9d9be', '#eef2ec', '🥗');
@@ -1043,7 +1247,7 @@
         }
       });
 
-      // Shopping List (per-user localStorage)
+      // Shopping List
       function addToShopping(text, source = '') {
         shopping.unshift({ id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), text, source, done: false });
         saveJSON(shopKey(), shopping); updateShopBadge(); showToast(`Добавлено: ${text}`);
@@ -1080,16 +1284,13 @@
       $('clearDoneShopBtn').addEventListener('click', () => { shopping = shopping.filter((x) => !x.done); saveJSON(shopKey(), shopping); updateShopBadge(); renderShopping(); });
       $('clearAllShopBtn').addEventListener('click', () => { if (!shopping.length || !confirm('Очистить весь список покупок?')) return; shopping = []; saveJSON(shopKey(), shopping); updateShopBadge(); renderShopping(); });
 
-      // Init: check current session
+      // Init
       (async function init() {
         try {
           const res = await fetch(API_BASE + '/auth/me', { credentials: 'include' });
           const data = await res.json();
-          if (data && data.user) {
-            enterApp(data.user);
-          } else {
-            handleUnauthorized();
-          }
+          if (data && data.user) enterApp(data.user);
+          else handleUnauthorized();
         } catch {
           handleUnauthorized();
         }
