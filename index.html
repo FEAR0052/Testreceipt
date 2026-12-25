@@ -10,17 +10,15 @@
   <meta name="theme-color" content="#101815" media="(prefers-color-scheme: dark)" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23588b6d'/%3E%3Cstop offset='100%25' stop-color='%2388b097'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='96'%3E%F0%9F%A5%97%3C/text%3E%3C/svg%3E" />
-  <meta name="description" content="Книга рецептов и список покупок в стиле iOS 26 Liquid Glass — работает офлайн и синхронизируется между устройствами" />
   <title>Книга рецептов</title>
   <style>
     :root {
-      /* Soft Botanical Glass Palette (inspired by the last concept) */
       --bg: #eef2ec;
       --bg-grad-1: rgba(186, 214, 190, 0.55);
       --bg-grad-2: rgba(240, 224, 200, 0.52);
       --bg-grad-3: rgba(204, 224, 208, 0.45);
       --surface: rgba(255, 255, 255, 0.58);
-      --surface-strong: rgba(255, 255, 255, 0.86);
+      --surface-strong: rgba(255, 255, 255, 0.90);
       --surface-muted: rgba(255, 255, 255, 0.42);
       --glass-bar: rgba(255, 255, 255, 0.56);
       --glass-border: rgba(255, 255, 255, 0.78);
@@ -49,7 +47,7 @@
       --bg-grad-2: rgba(92, 74, 52, 0.28);
       --bg-grad-3: rgba(32, 54, 42, 0.45);
       --surface: rgba(28, 36, 31, 0.58);
-      --surface-strong: rgba(24, 31, 27, 0.92);
+      --surface-strong: rgba(24, 31, 27, 0.94);
       --surface-muted: rgba(38, 48, 42, 0.52);
       --glass-bar: rgba(26, 34, 29, 0.62);
       --glass-border: rgba(255, 255, 255, 0.14);
@@ -66,12 +64,7 @@
       --shadow-bar: 0 16px 40px rgba(0, 0, 0, 0.52);
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
 
     html, body {
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
@@ -87,15 +80,82 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    button, input, textarea, select {
-      font-family: inherit;
-      color: inherit;
+    button, input, textarea, select { font-family: inherit; color: inherit; }
+    button { border: none; background: none; cursor: pointer; }
+
+    .hidden { display: none !important; }
+
+    /* Auth Screen */
+    .auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 18px;
     }
 
-    button {
-      border: none;
-      background: none;
-      cursor: pointer;
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      padding: 28px 22px 24px;
+      border-radius: 30px;
+      background: var(--surface);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(26px) saturate(180%);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      box-shadow: var(--shadow-card);
+    }
+
+    .auth-logo {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: #fff;
+      font-size: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+      box-shadow: 0 10px 24px rgba(61, 107, 82, 0.25);
+    }
+
+    .auth-title { text-align: center; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+    .auth-sub { text-align: center; font-size: 14px; color: var(--text-secondary); margin: 4px 0 20px; }
+
+    .auth-tabs {
+      display: flex;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 18px;
+    }
+
+    .auth-tab {
+      flex: 1;
+      height: 36px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: background 0.18s, color 0.18s;
+    }
+
+    .auth-tab.active {
+      background: var(--pill-bg);
+      color: var(--text);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+
+    .auth-error {
+      background: rgba(217, 70, 70, 0.12);
+      color: var(--danger);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 12px;
     }
 
     .app-shell {
@@ -118,904 +178,221 @@
       border-bottom: 1px solid var(--glass-border);
     }
 
-    .header-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    .app-title {
-      font-size: 28px;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      line-height: 1.15;
-    }
-
-    .app-subtitle {
-      font-size: 14px;
-      color: var(--text-secondary);
-      margin-top: 3px;
-      font-weight: 500;
-    }
-
-    .header-actions {
-      display: flex;
-      gap: 8px;
-      flex-shrink: 0;
-      padding-top: 2px;
-    }
+    .header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .app-title { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+    .app-subtitle { font-size: 13px; color: var(--text-secondary); margin-top: 3px; font-weight: 500; }
+    .header-actions { display: flex; gap: 7px; flex-shrink: 0; padding-top: 2px; }
 
     .icon-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--surface);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      width: 38px; height: 38px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--surface); border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       box-shadow: 0 4px 14px rgba(32, 46, 36, 0.06);
-      font-size: 18px;
-      transition: transform 0.15s ease;
+      font-size: 17px; transition: transform 0.15s ease;
     }
+    .icon-btn:active { transform: scale(0.92); }
 
-    .icon-btn:active {
-      transform: scale(0.92);
-    }
-
-    /* Search Bar */
-    .search-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
-    .search-icon {
-      position: absolute;
-      left: 15px;
-      color: var(--text-secondary);
-      font-size: 15px;
-      pointer-events: none;
-    }
-
+    /* Search */
+    .search-wrap { position: relative; display: flex; align-items: center; }
+    .search-icon { position: absolute; left: 15px; color: var(--text-secondary); font-size: 15px; pointer-events: none; }
     .search-input {
-      width: 100%;
-      height: 44px;
-      border-radius: 999px;
-      border: 1px solid var(--glass-border);
-      background: var(--surface);
-      padding: 0 38px 0 42px;
-      font-size: 15px;
-      outline: none;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
-      transition: border-color 0.2s, background 0.2s;
+      width: 100%; height: 44px; border-radius: 999px;
+      border: 1px solid var(--glass-border); background: var(--surface);
+      padding: 0 38px 0 42px; font-size: 15px; outline: none;
     }
-
-    .search-input:focus {
-      background: var(--surface-strong);
-      border-color: var(--accent);
-    }
-
-    .search-input::placeholder {
-      color: var(--text-secondary);
-    }
-
+    .search-input:focus { background: var(--surface-strong); border-color: var(--accent); }
     .search-clear {
-      position: absolute;
-      right: 10px;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: rgba(95, 109, 100, 0.22);
-      color: var(--text);
-      font-size: 12px;
-      display: none;
-      align-items: center;
-      justify-content: center;
+      position: absolute; right: 10px; width: 24px; height: 24px; border-radius: 50%;
+      background: rgba(95, 109, 100, 0.22); color: var(--text); font-size: 12px;
+      display: none; align-items: center; justify-content: center;
     }
+    .search-clear.visible { display: inline-flex; }
 
-    .search-clear.visible {
-      display: inline-flex;
-    }
+    .content { padding: 16px 18px 20px; }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .section-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .section-action { font-size: 13px; font-weight: 600; color: var(--accent); padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); }
 
-    /* Content Sections */
-    .content {
-      padding: 16px 18px 20px;
-    }
-
-    .section-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-
-    .section-title {
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    .section-action {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--accent);
-      padding: 4px 8px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-    }
-
-    /* Featured Recipe of the Day Card */
-    .featured-section {
-      margin-bottom: 22px;
-    }
-
+    /* Featured Recipe */
+    .featured-section { margin-bottom: 22px; }
     .featured-card {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 18px 16px 18px 18px;
-      border-radius: var(--radius-xl);
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(242, 246, 240, 0.56));
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(22px) saturate(160%);
-      -webkit-backdrop-filter: blur(22px) saturate(160%);
-      box-shadow: var(--shadow-card);
-      cursor: pointer;
-      overflow: hidden;
-      transition: transform 0.16s ease;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 18px 16px 18px 18px; border-radius: var(--radius-xl);
+      background: linear-gradient(135deg, rgba(255,255,255,0.72), rgba(242,246,240,0.56));
+      border: 1px solid var(--glass-border); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      box-shadow: var(--shadow-card); cursor: pointer;
     }
+    [data-theme="dark"] .featured-card { background: linear-gradient(135deg, rgba(38,48,42,0.72), rgba(24,31,27,0.62)); }
+    .featured-info { flex: 1; min-width: 0; }
+    .featured-badge { display: inline-block; font-size: 11px; font-weight: 700; background: var(--pill-bg); border: 1px solid var(--glass-border); padding: 4px 10px; border-radius: 999px; margin-bottom: 8px; }
+    .featured-title { font-size: 20px; font-weight: 800; line-height: 1.2; margin-bottom: 8px; }
+    .featured-meta { display: inline-flex; font-size: 12px; font-weight: 600; color: var(--text-secondary); background: var(--surface-muted); padding: 4px 10px; border-radius: 999px; margin-bottom: 12px; }
+    .featured-btn { display: inline-flex; font-size: 13px; font-weight: 700; background: var(--pill-bg); border: 1px solid var(--glass-border); padding: 7px 13px; border-radius: 999px; }
+    .featured-img-wrap { width: 116px; height: 116px; flex: 0 0 116px; border-radius: 50%; overflow: hidden; border: 3px solid rgba(255,255,255,0.8); box-shadow: 0 10px 24px rgba(32,46,36,0.14); }
+    .featured-img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-    [data-theme="dark"] .featured-card {
-      background: linear-gradient(135deg, rgba(38, 48, 42, 0.72), rgba(24, 31, 27, 0.62));
-    }
-
-    .featured-card:active {
-      transform: scale(0.985);
-    }
-
-    .featured-info {
-      flex: 1;
-      min-width: 0;
-      z-index: 2;
-    }
-
-    .featured-badge {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text);
-      background: var(--pill-bg);
-      border: 1px solid var(--glass-border);
-      padding: 4px 10px;
-      border-radius: 999px;
-      margin-bottom: 8px;
-    }
-
-    .featured-title {
-      font-size: 21px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      line-height: 1.2;
-      margin-bottom: 8px;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    .featured-meta {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      background: var(--surface-muted);
-      border: 1px solid var(--border-subtle);
-      padding: 5px 10px;
-      border-radius: 999px;
-      margin-bottom: 12px;
-    }
-
-    .featured-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text);
-      background: var(--pill-bg);
-      border: 1px solid var(--glass-border);
-      padding: 8px 14px;
-      border-radius: 999px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-    }
-
-    .featured-img-wrap {
-      width: 124px;
-      height: 124px;
-      flex: 0 0 124px;
-      border-radius: 50%;
-      overflow: hidden;
-      border: 3px solid rgba(255, 255, 255, 0.85);
-      box-shadow: 0 10px 24px rgba(32, 46, 36, 0.14);
-      background: var(--surface-muted);
-    }
-
-    [data-theme="dark"] .featured-img-wrap {
-      border-color: rgba(255, 255, 255, 0.16);
-    }
-
-    .featured-img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    /* Categories 3-column Glass Grid (like the last concept) */
-    .categories-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 24px;
-    }
-
+    /* Categories Grid */
+    .categories-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 24px; }
     .cat-card {
-      position: relative;
-      padding: 14px 10px 12px;
-      border-radius: var(--radius-md);
-      background: var(--surface);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      box-shadow: var(--shadow-card);
-      text-align: left;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
+      position: relative; padding: 14px 10px 12px; border-radius: var(--radius-md);
+      background: var(--surface); border: 1px solid var(--glass-border);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      box-shadow: var(--shadow-card); text-align: left; display: flex; flex-direction: column; gap: 6px;
     }
+    .cat-card.active { background: var(--accent-soft); border-color: var(--accent); }
+    .cat-card-emoji { font-size: 26px; line-height: 1; }
+    .cat-card-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cat-card-count { font-size: 11px; color: var(--text-secondary); }
+    .cat-card-del { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,0.08); font-size: 10px; display: inline-flex; align-items: center; justify-content: center; }
+    .cat-card.add-new { align-items: center; justify-content: center; text-align: center; border-style: dashed; border-color: var(--accent); color: var(--accent); background: transparent; box-shadow: none; }
 
-    .cat-card:active {
-      transform: scale(0.96);
-    }
-
-    .cat-card.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-    }
-
-    .cat-card-emoji {
-      font-size: 26px;
-      line-height: 1;
-    }
-
-    .cat-card-name {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .cat-card-count {
-      font-size: 11px;
-      color: var(--text-secondary);
-      font-weight: 500;
-    }
-
-    .cat-card-del {
-      position: absolute;
-      top: 6px;
-      right: 6px;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: rgba(0, 0, 0, 0.08);
-      color: var(--text-secondary);
-      font-size: 10px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .cat-card.add-new {
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      border-style: dashed;
-      border-color: var(--accent);
-      color: var(--accent);
-      background: transparent;
-      box-shadow: none;
-    }
-
-    /* Recipes List / Grid */
-    .recipes-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-    }
-
+    /* Recipes Grid */
+    .recipes-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
     .recipe-card {
-      background: var(--surface);
-      border: 1px solid var(--glass-border);
-      border-radius: var(--radius-lg);
-      overflow: hidden;
-      box-shadow: var(--shadow-card);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      transition: transform 0.15s ease;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
+      background: var(--surface); border: 1px solid var(--glass-border); border-radius: var(--radius-lg);
+      overflow: hidden; box-shadow: var(--shadow-card); cursor: pointer; display: flex; flex-direction: column;
     }
+    .recipe-img-wrap { position: relative; width: 100%; height: 126px; background: var(--surface-muted); overflow: hidden; }
+    .recipe-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .recipe-badge { position: absolute; top: 8px; left: 8px; background: rgba(28,36,31,0.58); color: #fff; font-size: 10px; font-weight: 600; padding: 4px 8px; border-radius: 999px; max-width: calc(100% - 16px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .recipe-body { padding: 11px 12px 12px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+    .recipe-title { font-size: 14px; font-weight: 700; line-height: 1.25; }
+    .recipe-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); }
 
-    .recipe-card:active {
-      transform: scale(0.975);
-    }
+    .empty-state { grid-column: 1 / -1; text-align: center; padding: 36px 20px; background: var(--surface); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+    .empty-emoji { font-size: 40px; margin-bottom: 10px; }
+    .empty-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .empty-sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 14px; }
 
-    .recipe-img-wrap {
-      position: relative;
-      width: 100%;
-      height: 128px;
-      background: linear-gradient(135deg, rgba(186, 214, 190, 0.4), rgba(240, 224, 200, 0.4));
-      overflow: hidden;
-    }
-
-    .recipe-img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .recipe-badge {
-      position: absolute;
-      top: 8px;
-      left: 8px;
-      background: rgba(28, 36, 31, 0.56);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      color: #fff;
-      font-size: 10px;
-      font-weight: 600;
-      padding: 4px 8px;
-      border-radius: 999px;
-      max-width: calc(100% - 16px);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .recipe-body {
-      padding: 11px 12px 12px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 6px;
-    }
-
-    .recipe-title {
-      font-size: 14px;
-      font-weight: 700;
-      line-height: 1.25;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    .recipe-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--text-secondary);
-      font-weight: 500;
-    }
-
-    /* Empty state */
-    .empty-state {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 36px 20px;
-      background: var(--surface);
-      border: 1px solid var(--glass-border);
-      border-radius: var(--radius-lg);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      box-shadow: var(--shadow-card);
-    }
-
-    .empty-emoji {
-      font-size: 40px;
-      margin-bottom: 10px;
-    }
-
-    .empty-title {
-      font-size: 16px;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-
-    .empty-sub {
-      font-size: 13px;
-      color: var(--text-secondary);
-      margin-bottom: 14px;
-    }
-
-    /* Buttons */
+    /* Buttons & Inputs */
     .btn-primary {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      height: 44px;
-      padding: 0 20px;
-      border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 44px; padding: 0 20px; border-radius: 999px;
       background: linear-gradient(135deg, var(--accent), var(--accent-dark));
-      color: #fff;
-      font-size: 15px;
-      font-weight: 600;
-      box-shadow: 0 6px 18px rgba(61, 107, 82, 0.28);
-      transition: transform 0.14s ease;
+      color: #fff; font-size: 15px; font-weight: 600; box-shadow: 0 6px 18px rgba(61,107,82,0.28);
     }
-
-    .btn-primary:active {
-      transform: scale(0.96);
-    }
-
     .btn-secondary {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      height: 40px;
-      padding: 0 14px;
-      border-radius: 999px;
-      background: var(--surface-muted);
-      border: 1px solid var(--glass-border);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 40px; padding: 0 14px; border-radius: 999px;
+      background: var(--surface-muted); border: 1px solid var(--glass-border); font-size: 13px; font-weight: 600;
     }
-
     .btn-danger {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      height: 40px;
-      padding: 0 14px;
-      border-radius: 999px;
-      background: rgba(217, 70, 70, 0.12);
-      color: var(--danger);
-      font-size: 13px;
-      font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 40px; padding: 0 14px; border-radius: 999px;
+      background: rgba(217,70,70,0.12); color: var(--danger); font-size: 13px; font-weight: 600;
     }
-
-    /* Shopping List */
-    .shop-add-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-
     .input-field {
-      width: 100%;
-      height: 44px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--glass-border);
-      background: var(--surface-muted);
-      padding: 0 14px;
-      font-size: 15px;
-      outline: none;
+      width: 100%; height: 44px; border-radius: var(--radius-sm);
+      border: 1px solid var(--glass-border); background: var(--surface-muted);
+      padding: 0 14px; font-size: 15px; outline: none;
     }
+    .input-field:focus { background: var(--surface-strong); border-color: var(--accent); }
 
-    .input-field:focus {
-      background: var(--surface-strong);
-      border-color: var(--accent);
-    }
+    /* Shopping */
+    .shop-add-row { display: flex; gap: 8px; margin-bottom: 14px; }
+    .shop-card { background: var(--surface); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: 6px 14px; box-shadow: var(--shadow-card); }
+    .shop-item { display: flex; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--border-subtle); }
+    .shop-item:last-child { border-bottom: none; }
+    .check-circle { width: 24px; height: 24px; border-radius: 8px; border: 2px solid var(--accent); flex: 0 0 24px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; }
+    .check-circle.checked { background: var(--accent); }
+    .shop-text { flex: 1; font-size: 15px; }
+    .shop-text.checked { text-decoration: line-through; color: var(--text-secondary); }
+    .shop-source { display: block; font-size: 12px; color: var(--text-secondary); }
 
-    .shop-card {
-      background: var(--surface);
-      border: 1px solid var(--glass-border);
-      border-radius: var(--radius-lg);
-      padding: 6px 14px;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      box-shadow: var(--shadow-card);
-    }
-
-    .shop-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 2px;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .shop-item:last-child {
-      border-bottom: none;
-    }
-
-    .check-circle {
-      width: 24px;
-      height: 24px;
-      border-radius: 8px;
-      border: 2px solid var(--accent);
-      flex: 0 0 24px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
-      color: #fff;
-      transition: background 0.15s;
-    }
-
-    .check-circle.checked {
-      background: var(--accent);
-    }
-
-    .shop-text {
-      flex: 1;
-      font-size: 15px;
-      line-height: 1.35;
-    }
-
-    .shop-text.checked {
-      text-decoration: line-through;
-      color: var(--text-secondary);
-    }
-
-    .shop-source {
-      display: block;
-      font-size: 12px;
-      color: var(--text-secondary);
-      margin-top: 2px;
-    }
-
-    /* Floating Glass Pill Tab Bar */
+    /* Tab Bar */
     .tab-bar {
-      position: fixed;
-      left: 50%;
-      transform: translateX(-50%);
-      bottom: calc(14px + var(--safe-bottom));
-      width: calc(100% - 36px);
-      max-width: 380px;
-      height: 64px;
-      border-radius: 999px;
-      background: var(--glass-bar);
-      backdrop-filter: blur(28px) saturate(190%);
-      -webkit-backdrop-filter: blur(28px) saturate(190%);
-      border: 1px solid var(--glass-border);
-      box-shadow: var(--shadow-bar);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px;
-      z-index: 40;
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + var(--safe-bottom));
+      width: calc(100% - 36px); max-width: 380px; height: 64px; border-radius: 999px;
+      background: var(--glass-bar); backdrop-filter: blur(28px) saturate(190%); -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border: 1px solid var(--glass-border); box-shadow: var(--shadow-bar);
+      display: flex; align-items: center; justify-content: space-between; padding: 6px; z-index: 40;
     }
-
-    .tab-btn {
-      flex: 1;
-      height: 52px;
-      border-radius: 999px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      position: relative;
-      transition: background 0.18s ease, color 0.18s ease;
-    }
-
-    .tab-btn .tab-icon {
-      font-size: 19px;
-      line-height: 1;
-    }
-
-    .tab-btn.active {
-      background: var(--pill-bg);
-      color: var(--text);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
-    }
-
-    .tab-badge {
-      position: absolute;
-      top: 5px;
-      right: calc(50% - 26px);
-      min-width: 18px;
-      height: 18px;
-      padding: 0 5px;
-      border-radius: 999px;
-      background: var(--accent);
-      color: #fff;
-      font-size: 10px;
-      font-weight: 700;
-      display: none;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .tab-badge.visible {
-      display: inline-flex;
-    }
+    .tab-btn { flex: 1; height: 52px; border-radius: 999px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--text-secondary); position: relative; }
+    .tab-btn .tab-icon { font-size: 19px; line-height: 1; }
+    .tab-btn.active { background: var(--pill-bg); color: var(--text); box-shadow: 0 4px 14px rgba(0,0,0,0.06); }
+    .tab-badge { position: absolute; top: 5px; right: calc(50% - 26px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; display: none; align-items: center; justify-content: center; }
+    .tab-badge.visible { display: inline-flex; }
 
     /* Modals */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(16, 22, 19, 0.42);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      z-index: 60;
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(16,22,19,0.42); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 60; display: none; align-items: flex-end; justify-content: center; }
+    .modal-backdrop.open { display: flex; }
     .modal-sheet {
-      width: 100%;
-      max-width: 520px;
-      max-height: 92vh;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      background: var(--surface-strong);
-      border-top-left-radius: 28px;
-      border-top-right-radius: 28px;
-      border: 1px solid var(--glass-border);
-      padding: 12px 18px calc(24px + var(--safe-bottom));
-      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22);
-      animation: slideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto;
+      background: var(--surface-strong); border-top-left-radius: 28px; border-top-right-radius: 28px;
+      border: 1px solid var(--glass-border); padding: 12px 18px calc(24px + var(--safe-bottom));
+      box-shadow: 0 -10px 40px rgba(0,0,0,0.22);
     }
+    .sheet-handle { width: 40px; height: 5px; border-radius: 999px; background: rgba(95,109,100,0.35); margin: 0 auto 14px; }
+    .sheet-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 10px; }
+    .sheet-title { font-size: 20px; font-weight: 700; }
 
-    @keyframes slideUp {
-      from { transform: translateY(32px); opacity: 0.75; }
-      to { transform: translateY(0); opacity: 1; }
-    }
+    .detail-hero { width: 100%; height: 210px; border-radius: var(--radius-md); object-fit: cover; margin-bottom: 14px; }
+    .detail-meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .pill-info { font-size: 12px; padding: 6px 12px; border-radius: 999px; background: var(--surface-muted); color: var(--text-secondary); font-weight: 600; }
+    .detail-block-title { display: flex; align-items: center; justify-content: space-between; font-size: 17px; font-weight: 700; margin: 18px 0 10px; }
+    .ing-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-muted); margin-bottom: 8px; }
+    .ing-text { flex: 1; font-size: 14px; }
+    .ing-add-btn { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; }
+    .step-row { display: flex; gap: 12px; padding: 12px; border-radius: var(--radius-sm); background: var(--surface-muted); margin-bottom: 8px; cursor: pointer; }
+    .step-num { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; flex: 0 0 26px; display: inline-flex; align-items: center; justify-content: center; }
+    .step-row.done .step-num { background: var(--success); }
+    .step-row.done .step-text { text-decoration: line-through; color: var(--text-secondary); }
+    .step-text { font-size: 14px; line-height: 1.45; padding-top: 2px; }
 
-    .sheet-handle {
-      width: 40px;
-      height: 5px;
-      border-radius: 999px;
-      background: rgba(95, 109, 100, 0.35);
-      margin: 0 auto 14px;
-    }
-
-    .sheet-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-      gap: 10px;
-    }
-
-    .sheet-title {
-      font-size: 20px;
-      font-weight: 700;
-    }
-
-    .detail-hero {
-      width: 100%;
-      height: 210px;
-      border-radius: var(--radius-md);
-      object-fit: cover;
-      margin-bottom: 14px;
-      background: var(--surface-muted);
-    }
-
-    .detail-meta-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-
-    .pill-info {
-      font-size: 12px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--surface-muted);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-secondary);
-      font-weight: 600;
-    }
-
-    .detail-block-title {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 17px;
-      font-weight: 700;
-      margin: 18px 0 10px;
-    }
-
-    .ing-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: var(--radius-sm);
-      background: var(--surface-muted);
-      border: 1px solid var(--border-subtle);
-      margin-bottom: 8px;
-    }
-
-    .ing-text {
-      flex: 1;
-      font-size: 14px;
-    }
-
-    .ing-add-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-weight: 700;
-      font-size: 16px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .step-row {
-      display: flex;
-      gap: 12px;
-      padding: 12px;
-      border-radius: var(--radius-sm);
-      background: var(--surface-muted);
-      border: 1px solid var(--border-subtle);
-      margin-bottom: 8px;
-      cursor: pointer;
-    }
-
-    .step-num {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      background: var(--accent);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 700;
-      flex: 0 0 26px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .step-row.done .step-num {
-      background: var(--success);
-    }
-
-    .step-row.done .step-text {
-      text-decoration: line-through;
-      color: var(--text-secondary);
-    }
-
-    .step-text {
-      font-size: 14px;
-      line-height: 1.45;
-      padding-top: 2px;
-    }
-
-    .form-group {
-      margin-bottom: 14px;
-    }
-
-    .form-label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      margin-bottom: 6px;
-    }
-
-    .form-row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .dynamic-list-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-
-    .emoji-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .emoji-opt {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: var(--surface-muted);
-      border: 1px solid var(--border-subtle);
-      font-size: 20px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .emoji-opt.selected {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .photo-preview {
-      width: 100%;
-      height: 140px;
-      border-radius: var(--radius-sm);
-      object-fit: cover;
-      margin-top: 8px;
-      display: none;
-    }
-
-    .photo-preview.visible {
-      display: block;
-    }
+    .form-group { margin-bottom: 14px; }
+    .form-label { display: block; font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .dynamic-list-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .emoji-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .emoji-opt { width: 42px; height: 42px; border-radius: 12px; background: var(--surface-muted); font-size: 20px; display: inline-flex; align-items: center; justify-content: center; }
+    .emoji-opt.selected { border: 2px solid var(--accent); background: var(--accent-soft); }
+    .photo-preview { width: 100%; height: 140px; border-radius: var(--radius-sm); object-fit: cover; margin-top: 8px; display: none; }
+    .photo-preview.visible { display: block; }
 
     .toast {
-      position: fixed;
-      top: calc(16px + var(--safe-top));
-      left: 50%;
-      transform: translateX(-50%) translateY(-20px);
-      background: rgba(28, 36, 31, 0.90);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      color: #fff;
-      padding: 10px 18px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      z-index: 100;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s, transform 0.2s;
-      white-space: nowrap;
-      max-width: 90vw;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      position: fixed; top: calc(16px + var(--safe-top)); left: 50%; transform: translateX(-50%) translateY(-20px);
+      background: rgba(28,36,31,0.92); color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
     }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    .hidden {
-      display: none !important;
-    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Header -->
+  <!-- Auth Screen (shown when not logged in) -->
+  <section class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-logo">🥗</div>
+      <h1 class="auth-title">Книга рецептов</h1>
+      <p class="auth-sub">Личный кабинет — ваши рецепты доступны только вам</p>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="authTabLogin">Вход</button>
+        <button type="button" class="auth-tab" id="authTabRegister">Регистрация</button>
+      </div>
+
+      <div class="auth-error hidden" id="authError"></div>
+
+      <form id="authForm">
+        <div class="form-group hidden" id="authNameGroup">
+          <label class="form-label" for="authName">Ваше имя</label>
+          <input id="authName" class="input-field" placeholder="Например, Анна" autocomplete="name" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="authEmail">Email</label>
+          <input id="authEmail" type="email" class="input-field" required placeholder="you@example.com" autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="authPassword">Пароль</label>
+          <input id="authPassword" type="password" class="input-field" required minlength="6" placeholder="Минимум 6 символов" autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn-primary" id="authSubmitBtn" style="width: 100%; margin-top: 6px;">Войти</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Main App Shell (shown when logged in) -->
+  <div class="app-shell hidden" id="appShell">
     <header class="header">
       <div class="header-top">
         <div>
@@ -1023,6 +400,7 @@
           <div class="app-subtitle" id="headerSubtitle">Что приготовим сегодня? 🌿</div>
         </div>
         <div class="header-actions">
+          <button class="icon-btn" id="profileBtn" title="Профиль" aria-label="Профиль">👤</button>
           <button class="icon-btn" id="themeToggle" title="Сменить тему" aria-label="Сменить тему">🌙</button>
           <button class="icon-btn" id="openAddRecipeBtn" title="Новый рецепт" aria-label="Новый рецепт">＋</button>
         </div>
@@ -1030,24 +408,15 @@
 
       <div class="search-wrap" id="searchBarWrap">
         <span class="search-icon">🔍</span>
-        <input
-          type="text"
-          id="searchInput"
-          class="search-input"
-          placeholder="Искать блюдо..."
-          autocomplete="off"
-        />
+        <input type="text" id="searchInput" class="search-input" placeholder="Искать блюдо..." autocomplete="off" />
         <button class="search-clear" id="searchClearBtn" aria-label="Очистить поиск">✕</button>
       </div>
     </header>
 
-    <!-- View: Recipes -->
     <main id="viewRecipes">
       <div class="content">
-        <!-- Recipe of the Day -->
         <section class="featured-section" id="featuredSection"></section>
 
-        <!-- Categories Grid -->
         <section>
           <div class="section-header">
             <h2 class="section-title">Категории</h2>
@@ -1056,28 +425,20 @@
           <div class="categories-grid" id="categoriesGrid"></div>
         </section>
 
-        <!-- Recent / Filtered Recipes -->
         <section>
           <div class="section-header">
             <h2 class="section-title" id="recipesSectionTitle">Недавние</h2>
-            <span style="font-size: 13px; color: var(--text-secondary); font-weight: 500;" id="recipesCountText">0 рецептов</span>
+            <span style="font-size: 13px; color: var(--text-secondary);" id="recipesCountText">0 рецептов</span>
           </div>
           <div class="recipes-grid" id="recipesGrid"></div>
         </section>
       </div>
     </main>
 
-    <!-- View: Shopping List -->
     <main id="viewShopping" class="hidden">
       <div class="content">
         <form class="shop-add-row" id="shopAddForm">
-          <input
-            type="text"
-            id="shopInput"
-            class="input-field"
-            placeholder="Добавить продукт вручную..."
-            autocomplete="off"
-          />
+          <input type="text" id="shopInput" class="input-field" placeholder="Добавить продукт вручную..." autocomplete="off" />
           <button type="submit" class="btn-primary" style="flex: 0 0 auto; padding: 0 18px;">＋</button>
         </form>
 
@@ -1094,8 +455,7 @@
     </main>
   </div>
 
-  <!-- Floating Glass Pill Tab Bar -->
-  <nav class="tab-bar" aria-label="Навигация">
+  <nav class="tab-bar hidden" id="tabBar" aria-label="Навигация">
     <button class="tab-btn active" data-tab="recipes" id="tabRecipes">
       <span class="tab-icon">🍳</span>
       <span>Рецепты</span>
@@ -1107,7 +467,26 @@
     </button>
   </nav>
 
-  <!-- Modal: Recipe Details -->
+  <!-- Modal: Profile -->
+  <div class="modal-backdrop" id="profileModal">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 class="sheet-title">Личный кабинет</h2>
+        <button class="icon-btn" data-close="profileModal">✕</button>
+      </div>
+      <div style="padding: 14px; border-radius: 18px; background: var(--surface-muted); margin-bottom: 16px;">
+        <div style="font-size: 17px; font-weight: 700;" id="profileName">—</div>
+        <div style="font-size: 14px; color: var(--text-secondary); margin-top: 2px;" id="profileEmail">—</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <button class="btn-secondary" id="manualSyncBtn" style="width: 100%;">↻ Синхронизировать сейчас</button>
+        <button class="btn-danger" id="logoutBtn" style="width: 100%;">Выйти из аккаунта</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Recipe Detail -->
   <div class="modal-backdrop" id="detailModal">
     <div class="modal-sheet">
       <div class="sheet-handle"></div>
@@ -1132,7 +511,6 @@
           <label class="form-label" for="rTitle">Название *</label>
           <input id="rTitle" class="input-field" required placeholder="Например, Греческий салат" />
         </div>
-
         <div class="form-row-2">
           <div class="form-group">
             <label class="form-label" for="rCategory">Категория</label>
@@ -1143,7 +521,6 @@
             <input id="rTime" class="input-field" placeholder="25 мин" value="30 мин" />
           </div>
         </div>
-
         <div class="form-group">
           <label class="form-label" for="rDifficulty">Сложность</label>
           <select id="rDifficulty" class="input-field">
@@ -1152,30 +529,26 @@
             <option value="Сложно">Сложно</option>
           </select>
         </div>
-
         <div class="form-group">
-          <label class="form-label" for="rPhotoFile">Фото (из галереи телефона или ссылка)</label>
+          <label class="form-label" for="rPhotoFile">Фото (из галереи или ссылка)</label>
           <input id="rPhotoFile" type="file" accept="image/*" class="input-field" style="padding-top: 9px;" />
           <input id="rPhotoUrl" class="input-field" placeholder="Или вставьте URL фото..." style="margin-top: 8px;" />
           <img id="rPhotoPreview" class="photo-preview" alt="Предпросмотр" />
         </div>
-
         <div class="form-group">
-          <div class="form-label" style="display:flex; justify-content:space-between; align-items:center;">
+          <div class="form-label" style="display:flex; justify-content:space-between;">
             <span>Продукты *</span>
             <button type="button" id="addIngFieldBtn" style="color: var(--accent); font-weight: 700;">+ Добавить</button>
           </div>
           <div id="ingFieldsList"></div>
         </div>
-
         <div class="form-group">
-          <div class="form-label" style="display:flex; justify-content:space-between; align-items:center;">
+          <div class="form-label" style="display:flex; justify-content:space-between;">
             <span>Шаги приготовления *</span>
             <button type="button" id="addStepFieldBtn" style="color: var(--accent); font-weight: 700;">+ Добавить</button>
           </div>
           <div id="stepFieldsList"></div>
         </div>
-
         <button type="submit" class="btn-primary" id="saveRecipeSubmitBtn" style="width: 100%; margin-top: 6px;">Сохранить рецепт</button>
       </form>
     </div>
@@ -1203,188 +576,123 @@
     </div>
   </div>
 
-  <!-- Toast -->
   <div class="toast" id="toast"></div>
 
   <script>
     (function () {
-      const STORAGE_KEYS = {
-        recipes: 'tg_recipes_v3',
-        categories: 'tg_categories_v3',
-        shopping: 'tg_shopping_v3',
-        theme: 'tg_theme_v3'
-      };
+      const API_BASE = '/api';
+      const THEME_KEY = 'rb_theme_v4';
+      const EMOJI_CHOICES = ['🍲', '🍕', '🍣', '🍔', '🌮', '🥐', '🍜', '🥩', '🥦', '🍓', '☕', '🧁', '🥧', '🍱', '🥟'];
 
       const makeSvgFood = (c1, c2, emoji) =>
         'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
           `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">
-            <defs>
-              <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="${c1}"/>
-                <stop offset="100%" stop-color="${c2}"/>
-              </linearGradient>
-            </defs>
+            <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs>
             <rect width="600" height="400" fill="url(#g)"/>
             <circle cx="300" cy="200" r="105" fill="rgba(255,255,255,0.34)"/>
             <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="112">${emoji}</text>
           </svg>`
         );
 
-      const DEFAULT_CATEGORIES = [
-        { id: 'breakfast', name: 'Завтраки', emoji: '🥞', system: true },
-        { id: 'main', name: 'Основные', emoji: '🍝', system: true },
-        { id: 'salads', name: 'Салаты', emoji: '🥗', system: true },
-        { id: 'desserts', name: 'Десерты', emoji: '🍰', system: true },
-        { id: 'drinks', name: 'Напитки', emoji: '🧋', system: true }
-      ];
-
-      const DEFAULT_RECIPES = [
-        {
-          id: 'r3',
-          title: 'Греческий салат',
-          category: 'salads',
-          time: '10 мин',
-          difficulty: 'Легко',
-          photo: makeSvgFood('#b9d9be', '#eef2ec', '🥗'),
-          ingredients: ['Помидоры — 2 шт', 'Огурцы — 2 шт', 'Сыр фета — 120 г', 'Маслины — 60 г', 'Оливковое масло — 2 ст. л.', 'Орегано — щепотка'],
-          steps: [
-            'Крупно нарежьте помидоры и огурцы.',
-            'Добавьте маслины и кубики сыра фета.',
-            'Полейте оливковым маслом, посыпьте орегано и аккуратно перемешайте.'
-          ]
-        },
-        {
-          id: 'r1',
-          title: 'Пышные панкейки',
-          category: 'breakfast',
-          time: '20 мин',
-          difficulty: 'Легко',
-          photo: makeSvgFood('#f0dcc2', '#e5c199', '🥞'),
-          ingredients: ['Мука — 200 г', 'Молоко — 250 мл', 'Яйцо — 1 шт', 'Сахар — 2 ст. л.', 'Разрыхлитель — 1 ч. л.', 'Сливочное масло — 30 г'],
-          steps: [
-            'Смешайте муку, сахар и разрыхлитель в глубокой миске.',
-            'Влейте молоко, добавьте яйцо и растопленное масло, перемешайте до гладкости.',
-            'Разогрейте сухую сковороду на среднем огне и выливайте тесто по 2 ст. л.',
-            'Жарьте до появления пузырьков, затем переверните и доведите до золотистого цвета.'
-          ]
-        },
-        {
-          id: 'r2',
-          title: 'Паста Карбонара',
-          category: 'main',
-          time: '25 мин',
-          difficulty: 'Средне',
-          photo: makeSvgFood('#e6d5b8', '#c8b594', '🍝'),
-          ingredients: ['Спагетти — 250 г', 'Бекон — 120 г', 'Яичные желтки — 3 шт', 'Пармезан — 60 г', 'Чёрный перец — по вкусу'],
-          steps: [
-            'Отварите спагетти в подсоленной воде до состояния аль денте.',
-            'Обжарьте нарезанный бекон до хрустящей корочки.',
-            'Смешайте желтки с тёртым пармезаном и молотым перцем.',
-            'Соедините горячую пасту с беконом, снимите с огня и вмешайте соус с парой ложек воды от варки.'
-          ]
-        },
-        {
-          id: 'r5',
-          title: 'Ягодный чизкейк',
-          category: 'desserts',
-          time: '45 мин',
-          difficulty: 'Средне',
-          photo: makeSvgFood('#ebd1d6', '#d8b4bc', '🍰'),
-          ingredients: ['Творожный сыр — 400 г', 'Печенье — 200 г', 'Сливочное масло — 80 г', 'Сахарная пудра — 100 г', 'Ягоды — 150 г'],
-          steps: [
-            'Измельчите печенье в крошку и смешайте с растопленным маслом, утрамбуйте в форму.',
-            'Взбейте творожный сыр с сахарной пудрой до кремовой текстуры.',
-            'Выложите крем на основу и уберите в холодильник минимум на 3 часа.',
-            'Украсьте свежими ягодами перед подачей.'
-          ]
-        }
-      ];
-
-      const EMOJI_CHOICES = ['🍲', '🍕', '🍣', '🍔', '🌮', '🥐', '🍜', '🥩', '🥦', '🍓', '☕', '🧁', '🥧', '🍱', '🥟'];
-
-      function loadJSON(key, fallback) {
-        try {
-          const raw = localStorage.getItem(key);
-          return raw ? JSON.parse(raw) : fallback;
-        } catch (e) {
-          return fallback;
-        }
-      }
-
-      function saveJSON(key, val) {
-        try {
-          localStorage.setItem(key, JSON.stringify(val));
-        } catch (e) {
-          showToast('Не удалось сохранить (память заполнена)');
-        }
-      }
-
-      let categories = loadJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
-      let recipes = loadJSON(STORAGE_KEYS.recipes, DEFAULT_RECIPES);
-      let shopping = loadJSON(STORAGE_KEYS.shopping, []);
+      let currentUser = null;
+      let authMode = 'login';
+      let categories = [];
+      let recipes = [];
+      let shopping = [];
       let activeCategory = 'all';
       let searchQuery = '';
       let selectedEmoji = EMOJI_CHOICES[0];
       let uploadedPhotoData = '';
       let editingRecipeId = null;
       let searchTimer = null;
-
-      // --- Cloud Sync (D1 API) for categories & recipes; shopping stays localStorage ---
-      const API_BASE = '/api';
       let isSyncing = false;
+
+      const $ = (id) => document.getElementById(id);
+
+      function shopKey() {
+        return currentUser ? 'rb_shopping_' + currentUser.id : 'rb_shopping_guest';
+      }
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch { return fallback; }
+      }
+
+      function saveJSON(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); }
+        catch { showToast('Не удалось сохранить (память заполнена)'); }
+      }
 
       async function apiFetch(path, options = {}) {
         const res = await fetch(API_BASE + path, {
+          credentials: 'include',
           headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
           ...options
         });
-        if (!res.ok) {
-          const text = await res.text().catch(() => '');
-          throw new Error(text || ('HTTP ' + res.status));
+        if (res.status === 401 && !path.startsWith('/auth/')) {
+          handleUnauthorized();
+          throw new Error('Требуется вход');
         }
-        return res.json();
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || ('HTTP ' + res.status));
+        }
+        return data;
+      }
+
+      function handleUnauthorized() {
+        currentUser = null;
+        categories = [];
+        recipes = [];
+        shopping = [];
+        $('appShell').classList.add('hidden');
+        $('tabBar').classList.add('hidden');
+        $('authScreen').classList.remove('hidden');
+      }
+
+      function enterApp(user) {
+        currentUser = user;
+        $('authScreen').classList.add('hidden');
+        $('appShell').classList.remove('hidden');
+        $('tabBar').classList.remove('hidden');
+        $('profileName').textContent = user.display_name || user.email.split('@')[0];
+        $('profileEmail').textContent = user.email;
+        shopping = loadJSON(shopKey(), []);
+        updateShopBadge();
+        syncFromCloud();
       }
 
       async function syncFromCloud() {
-        if (isSyncing) return;
+        if (!currentUser || isSyncing) return;
         isSyncing = true;
         try {
           const [catRes, recRes] = await Promise.all([
             apiFetch('/categories'),
             apiFetch('/recipes')
           ]);
-          if (Array.isArray(catRes.categories) && catRes.categories.length > 0) {
-            categories = catRes.categories;
-            saveJSON(STORAGE_KEYS.categories, categories);
-          }
-          if (Array.isArray(recRes.recipes)) {
-            recipes = recRes.recipes;
-            saveJSON(STORAGE_KEYS.recipes, recipes);
-          }
+          if (Array.isArray(catRes.categories)) categories = catRes.categories;
+          if (Array.isArray(recRes.recipes)) recipes = recRes.recipes;
           renderAll();
         } catch (err) {
-          console.warn('Cloud sync unavailable, using local cache:', err);
+          console.warn('Sync error:', err);
         } finally {
           isSyncing = false;
         }
       }
 
-      const $ = (id) => document.getElementById(id);
-
       // Theme
       function applyTheme(theme) {
         document.documentElement.setAttribute('data-theme', theme);
         $('themeToggle').textContent = theme === 'dark' ? '☀️' : '🌙';
-        saveJSON(STORAGE_KEYS.theme, theme);
+        saveJSON(THEME_KEY, theme);
       }
-      const savedTheme = loadJSON(STORAGE_KEYS.theme,
+      applyTheme(loadJSON(THEME_KEY,
         window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-      );
-      applyTheme(savedTheme);
-
+      ));
       $('themeToggle').addEventListener('click', () => {
-        const cur = document.documentElement.getAttribute('data-theme');
-        applyTheme(cur === 'dark' ? 'light' : 'dark');
+        applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
       });
 
       // Toast
@@ -1396,6 +704,55 @@
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
       }
+
+      // Auth UI
+      function setAuthMode(mode) {
+        authMode = mode;
+        $('authTabLogin').classList.toggle('active', mode === 'login');
+        $('authTabRegister').classList.toggle('active', mode === 'register');
+        $('authNameGroup').classList.toggle('hidden', mode !== 'register');
+        $('authSubmitBtn').textContent = mode === 'login' ? 'Войти' : 'Создать аккаунт';
+        $('authPassword').setAttribute('autocomplete', mode === 'login' ? 'current-password' : 'new-password');
+        $('authError').classList.add('hidden');
+      }
+      $('authTabLogin').addEventListener('click', () => setAuthMode('login'));
+      $('authTabRegister').addEventListener('click', () => setAuthMode('register'));
+
+      $('authForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errBox = $('authError');
+        errBox.classList.add('hidden');
+        const email = $('authEmail').value.trim();
+        const password = $('authPassword').value;
+        const display_name = $('authName').value.trim();
+        try {
+          $('authSubmitBtn').disabled = true;
+          const res = await apiFetch(authMode === 'login' ? '/auth/login' : '/auth/register', {
+            method: 'POST',
+            body: JSON.stringify(authMode === 'login' ? { email, password } : { email, password, display_name })
+          });
+          $('authPassword').value = '';
+          enterApp(res.user);
+        } catch (err) {
+          errBox.textContent = err.message || 'Ошибка авторизации';
+          errBox.classList.remove('hidden');
+        } finally {
+          $('authSubmitBtn').disabled = false;
+        }
+      });
+
+      // Profile & Logout
+      $('profileBtn').addEventListener('click', () => openModal('profileModal'));
+      $('manualSyncBtn').addEventListener('click', async () => {
+        await syncFromCloud();
+        closeModal('profileModal');
+        showToast('Синхронизировано');
+      });
+      $('logoutBtn').addEventListener('click', async () => {
+        try { await apiFetch('/auth/logout', { method: 'POST' }); } catch {}
+        closeModal('profileModal');
+        handleUnauthorized();
+      });
 
       // Tabs
       function switchTab(tab) {
@@ -1415,24 +772,12 @@
       // Modals
       function openModal(id) { $(id).classList.add('open'); }
       function closeModal(id) { $(id).classList.remove('open'); }
-
-      document.querySelectorAll('[data-close]').forEach((btn) => {
-        btn.addEventListener('click', () => closeModal(btn.dataset.close));
-      });
-      document.querySelectorAll('.modal-backdrop').forEach((bd) => {
-        bd.addEventListener('click', (e) => {
-          if (e.target === bd) bd.classList.remove('open');
-        });
-      });
+      document.querySelectorAll('[data-close]').forEach((btn) => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
+      document.querySelectorAll('.modal-backdrop').forEach((bd) => bd.addEventListener('click', (e) => { if (e.target === bd) bd.classList.remove('open'); }));
 
       function esc(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
-
       function recipeCountWord(n) {
         const m = n % 10, h = n % 100;
         if (m === 1 && h !== 11) return 'рецепт';
@@ -1450,309 +795,167 @@
         const feat = recipes[0];
         const imgSrc = feat.photo || makeSvgFood('#b9d9be', '#eef2ec', '🥗');
         sec.innerHTML = `
-          <div class="section-header">
-            <h2 class="section-title">Рецепт дня</h2>
-          </div>
+          <div class="section-header"><h2 class="section-title">Рецепт дня</h2></div>
           <div class="featured-card" data-recipe-id="${esc(feat.id)}">
             <div class="featured-info">
               <span class="featured-badge">Рецепт дня</span>
               <div class="featured-title">${esc(feat.title)}</div>
               <div class="featured-meta">⏱ ${esc(feat.time || '—')} • ${esc(feat.difficulty || 'Средне')}</div>
-              <div>
-                <span class="featured-btn">Смотреть рецепт →</span>
-              </div>
+              <div><span class="featured-btn">Смотреть рецепт →</span></div>
             </div>
-            <div class="featured-img-wrap">
-              <img class="featured-img" src="${esc(imgSrc)}" alt="${esc(feat.title)}" />
-            </div>
-          </div>
-        `;
+            <div class="featured-img-wrap"><img class="featured-img" src="${esc(imgSrc)}" alt="${esc(feat.title)}" /></div>
+          </div>`;
         sec.querySelector('[data-recipe-id]').addEventListener('click', () => openRecipeDetail(feat.id));
       }
 
-      // Categories Grid
       function renderCategories() {
         const grid = $('categoriesGrid');
-        const parts = [];
-        for (const cat of categories) {
+        const parts = categories.map((cat) => {
           const count = recipes.filter((r) => r.category === cat.id).length;
-          const delBtn = !cat.system
-            ? `<button type="button" class="cat-card-del" data-del-cat="${esc(cat.id)}" title="Удалить">✕</button>`
-            : '';
-          parts.push(`
-            <div class="cat-card ${activeCategory === cat.id ? 'active' : ''}" data-cat="${esc(cat.id)}" role="button" tabindex="0">
+          const delBtn = !cat.system ? `<button type="button" class="cat-card-del" data-del-cat="${esc(cat.id)}">✕</button>` : '';
+          return `
+            <div class="cat-card ${activeCategory === cat.id ? 'active' : ''}" data-cat="${esc(cat.id)}">
               ${delBtn}
               <div class="cat-card-emoji">${esc(cat.emoji)}</div>
               <div class="cat-card-name">${esc(cat.name)}</div>
               <div class="cat-card-count">${count} ${recipeCountWord(count)}</div>
-            </div>
-          `);
-        }
-        parts.push(`
-          <button type="button" class="cat-card add-new" id="openAddCatBtn">
-            <div style="font-size:22px; font-weight:700;">＋</div>
-            <div style="font-size:12px; font-weight:600;">Категория</div>
-          </button>
-        `);
+            </div>`;
+        });
+        parts.push(`<button type="button" class="cat-card add-new" id="openAddCatBtn"><div style="font-size:22px;font-weight:700;">＋</div><div style="font-size:12px;font-weight:600;">Категория</div></button>`);
         grid.innerHTML = parts.join('');
-
         grid.querySelectorAll('[data-cat]').forEach((card) => {
           card.addEventListener('click', (e) => {
             const del = e.target.closest('[data-del-cat]');
-            if (del) {
-              e.stopPropagation();
-              deleteCategory(del.dataset.delCat);
-              return;
-            }
-            const id = card.dataset.cat;
-            activeCategory = activeCategory === id ? 'all' : id;
+            if (del) { e.stopPropagation(); deleteCategory(del.dataset.delCat); return; }
+            activeCategory = activeCategory === card.dataset.cat ? 'all' : card.dataset.cat;
             renderAll();
           });
         });
-
-        $('openAddCatBtn').addEventListener('click', () => {
-          renderEmojiPicker();
-          $('catNameInput').value = '';
-          openModal('addCategoryModal');
-        });
-
-        const sel = $('rCategory');
-        sel.innerHTML = categories.map((c) => `<option value="${esc(c.id)}">${esc(c.emoji)} ${esc(c.name)}</option>`).join('');
+        $('openAddCatBtn').addEventListener('click', () => { renderEmojiPicker(); $('catNameInput').value = ''; openModal('addCategoryModal'); });
+        $('rCategory').innerHTML = categories.map((c) => `<option value="${esc(c.id)}">${esc(c.emoji)} ${esc(c.name)}</option>`).join('');
       }
 
-      function deleteCategory(catId) {
+      async function deleteCategory(catId) {
         const cat = categories.find((c) => c.id === catId);
-        if (!cat) return;
-        if (!confirm(`Удалить категорию «${cat.name}»? Рецепты перенесутся в «Основные».`)) return;
-        categories = categories.filter((c) => c.id !== catId);
-        recipes = recipes.map((r) => r.category === catId ? { ...r, category: 'main' } : r);
-        if (activeCategory === catId) activeCategory = 'all';
-        saveJSON(STORAGE_KEYS.categories, categories);
-        saveJSON(STORAGE_KEYS.recipes, recipes);
-        renderAll();
-        showToast('Категория удалена');
-        apiFetch('/categories/' + encodeURIComponent(catId), { method: 'DELETE' }).catch(() => {
-          showToast('Ошибка удаления категории на сервере');
-        });
+        if (!cat || !confirm(`Удалить категорию «${cat.name}»?`)) return;
+        try {
+          await apiFetch('/categories/' + encodeURIComponent(catId), { method: 'DELETE' });
+          await syncFromCloud();
+          showToast('Категория удалена');
+        } catch (err) {
+          showToast('Ошибка: ' + err.message);
+        }
       }
 
       function renderEmojiPicker() {
         const grid = $('emojiGrid');
-        grid.innerHTML = EMOJI_CHOICES.map((em) =>
-          `<button type="button" class="emoji-opt ${selectedEmoji === em ? 'selected' : ''}" data-em="${em}">${em}</button>`
-        ).join('');
-        grid.querySelectorAll('[data-em]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            selectedEmoji = btn.dataset.em;
-            renderEmojiPicker();
-          });
-        });
+        grid.innerHTML = EMOJI_CHOICES.map((em) => `<button type="button" class="emoji-opt ${selectedEmoji === em ? 'selected' : ''}" data-em="${em}">${em}</button>`).join('');
+        grid.querySelectorAll('[data-em]').forEach((btn) => btn.addEventListener('click', () => { selectedEmoji = btn.dataset.em; renderEmojiPicker(); }));
       }
 
-      $('addCategoryForm').addEventListener('submit', (e) => {
+      $('addCategoryForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const name = $('catNameInput').value.trim();
         if (!name) return;
-        const newCat = { id: 'cat_' + Date.now(), name, emoji: selectedEmoji, system: false };
-        categories.push(newCat);
-        saveJSON(STORAGE_KEYS.categories, categories);
-        activeCategory = newCat.id;
-        closeModal('addCategoryModal');
-        renderAll();
-        showToast(`Добавлена категория «${name}»`);
-        apiFetch('/categories', {
-          method: 'POST',
-          body: JSON.stringify(newCat)
-        }).catch(() => showToast('Сохранено локально (нет связи с сервером)'));
+        try {
+          const newCat = { id: 'cat_' + Date.now(), name, emoji: selectedEmoji, system: false };
+          await apiFetch('/categories', { method: 'POST', body: JSON.stringify(newCat) });
+          activeCategory = newCat.id;
+          closeModal('addCategoryModal');
+          await syncFromCloud();
+          showToast(`Добавлена категория «${name}»`);
+        } catch (err) {
+          showToast('Ошибка: ' + err.message);
+        }
       });
 
-      // Search
       $('searchInput').addEventListener('input', (e) => {
-        const val = e.target.value;
-        $('searchClearBtn').classList.toggle('visible', val.length > 0);
+        $('searchClearBtn').classList.toggle('visible', e.target.value.length > 0);
         clearTimeout(searchTimer);
-        searchTimer = setTimeout(() => {
-          searchQuery = val.trim().toLowerCase();
-          renderAll();
-        }, 150);
+        searchTimer = setTimeout(() => { searchQuery = e.target.value.trim().toLowerCase(); renderAll(); }, 150);
       });
-
-      $('searchClearBtn').addEventListener('click', () => {
-        $('searchInput').value = '';
-        $('searchClearBtn').classList.remove('visible');
-        searchQuery = '';
-        renderAll();
-      });
-
-      $('resetFiltersBtn').addEventListener('click', () => {
-        activeCategory = 'all';
-        searchQuery = '';
-        $('searchInput').value = '';
-        $('searchClearBtn').classList.remove('visible');
-        renderAll();
-      });
+      $('searchClearBtn').addEventListener('click', () => { $('searchInput').value = ''; $('searchClearBtn').classList.remove('visible'); searchQuery = ''; renderAll(); });
+      $('resetFiltersBtn').addEventListener('click', () => { activeCategory = 'all'; searchQuery = ''; $('searchInput').value = ''; $('searchClearBtn').classList.remove('visible'); renderAll(); });
 
       function getCategoryLabel(catId) {
         const c = categories.find((x) => x.id === catId);
         return c ? `${c.emoji} ${c.name}` : '🍽 Без категории';
       }
 
-      // Render Recipes
       function renderRecipes() {
-        const filtered = recipes.filter((r) => {
-          const matchCat = activeCategory === 'all' || r.category === activeCategory;
-          const matchSearch = !searchQuery || r.title.toLowerCase().includes(searchQuery);
-          return matchCat && matchSearch;
-        });
-
-        $('recipesSectionTitle').textContent =
-          activeCategory !== 'all'
-            ? (categories.find((c) => c.id === activeCategory)?.name || 'Рецепты')
-            : (searchQuery ? 'Результаты поиска' : 'Недавние');
-
+        const filtered = recipes.filter((r) => (activeCategory === 'all' || r.category === activeCategory) && (!searchQuery || r.title.toLowerCase().includes(searchQuery)));
+        $('recipesSectionTitle').textContent = activeCategory !== 'all' ? (categories.find((c) => c.id === activeCategory)?.name || 'Рецепты') : (searchQuery ? 'Результаты поиска' : 'Недавние');
         $('recipesCountText').textContent = `${filtered.length} ${recipeCountWord(filtered.length)}`;
         $('resetFiltersBtn').classList.toggle('hidden', activeCategory === 'all' && !searchQuery);
 
         const grid = $('recipesGrid');
         if (filtered.length === 0) {
-          grid.innerHTML = `
-            <div class="empty-state">
-              <div class="empty-emoji">🔍</div>
-              <div class="empty-title">Ничего не найдено</div>
-              <div class="empty-sub">Попробуйте другой запрос или добавьте новый рецепт</div>
-              <button class="btn-secondary" id="emptyResetBtn">Сбросить фильтры</button>
-            </div>`;
-          const rb = $('emptyResetBtn');
-          if (rb) rb.addEventListener('click', () => $('resetFiltersBtn').click());
+          grid.innerHTML = `<div class="empty-state"><div class="empty-emoji">🍳</div><div class="empty-title">Пока нет рецептов</div><div class="empty-sub">Нажмите «＋» в правом верхнем углу, чтобы добавить первый рецепт</div></div>`;
           return;
         }
-
-        grid.innerHTML = filtered.map((r) => {
-          const imgSrc = r.photo || makeSvgFood('#b9d9be', '#eef2ec', '🍽️');
-          return `
-            <article class="recipe-card" data-recipe-id="${esc(r.id)}">
-              <div class="recipe-img-wrap">
-                <img class="recipe-img" src="${esc(imgSrc)}" alt="${esc(r.title)}" loading="lazy" decoding="async" />
-                <span class="recipe-badge">${esc(getCategoryLabel(r.category))}</span>
-              </div>
-              <div class="recipe-body">
-                <h3 class="recipe-title">${esc(r.title)}</h3>
-                <div class="recipe-meta">
-                  <span>⏱ ${esc(r.time || '—')}</span>
-                  <span>${esc(r.difficulty || 'Средне')}</span>
-                </div>
-              </div>
-            </article>`;
-        }).join('');
-
-        grid.querySelectorAll('[data-recipe-id]').forEach((card) => {
-          card.addEventListener('click', () => openRecipeDetail(card.dataset.recipeId));
-        });
+        grid.innerHTML = filtered.map((r) => `
+          <article class="recipe-card" data-recipe-id="${esc(r.id)}">
+            <div class="recipe-img-wrap">
+              <img class="recipe-img" src="${esc(r.photo || makeSvgFood('#b9d9be', '#eef2ec', '🍽️'))}" alt="${esc(r.title)}" loading="lazy" />
+              <span class="recipe-badge">${esc(getCategoryLabel(r.category))}</span>
+            </div>
+            <div class="recipe-body">
+              <h3 class="recipe-title">${esc(r.title)}</h3>
+              <div class="recipe-meta"><span>⏱ ${esc(r.time || '—')}</span><span>${esc(r.difficulty || 'Средне')}</span></div>
+            </div>
+          </article>`).join('');
+        grid.querySelectorAll('[data-recipe-id]').forEach((c) => c.addEventListener('click', () => openRecipeDetail(c.dataset.recipeId)));
       }
 
-      function renderAll() {
-        renderFeatured();
-        renderCategories();
-        renderRecipes();
-      }
+      function renderAll() { renderFeatured(); renderCategories(); renderRecipes(); }
 
-      // Open Recipe Detail
       function openRecipeDetail(id) {
         const r = recipes.find((x) => x.id === id);
         if (!r) return;
         $('detailTitle').textContent = r.title;
-        const imgSrc = r.photo || makeSvgFood('#b9d9be', '#eef2ec', '🍽️');
-
-        const ingHtml = r.ingredients.map((item, idx) => `
-          <div class="ing-row">
-            <span class="ing-text">${esc(item)}</span>
-            <button class="ing-add-btn" data-add-ing="${idx}" title="Добавить в покупки">＋</button>
-          </div>
-        `).join('');
-
-        const stepsHtml = r.steps.map((step, idx) => `
-          <div class="step-row" data-step-toggle>
-            <span class="step-num">${idx + 1}</span>
-            <span class="step-text">${esc(step)}</span>
-          </div>
-        `).join('');
-
+        const ingHtml = r.ingredients.map((item, idx) => `<div class="ing-row"><span class="ing-text">${esc(item)}</span><button class="ing-add-btn" data-add-ing="${idx}">＋</button></div>`).join('');
+        const stepsHtml = r.steps.map((step, idx) => `<div class="step-row" data-step-toggle><span class="step-num">${idx + 1}</span><span class="step-text">${esc(step)}</span></div>`).join('');
         $('detailContent').innerHTML = `
-          <img class="detail-hero" src="${esc(imgSrc)}" alt="${esc(r.title)}" />
+          <img class="detail-hero" src="${esc(r.photo || makeSvgFood('#b9d9be', '#eef2ec', '🍽️'))}" alt="${esc(r.title)}" />
           <div class="detail-meta-row">
             <span class="pill-info">${esc(getCategoryLabel(r.category))}</span>
             <span class="pill-info">⏱ ${esc(r.time || '—')}</span>
             <span class="pill-info">📊 ${esc(r.difficulty || 'Средне')}</span>
           </div>
-
-          <div class="detail-block-title">
-            <span>Продукты</span>
-            <button class="btn-secondary" id="addAllIngBtn" style="height: 34px; font-size: 12px;">＋ Все в покупки</button>
-          </div>
+          <div class="detail-block-title"><span>Продукты</span><button class="btn-secondary" id="addAllIngBtn" style="height:34px;font-size:12px;">＋ Все в покупки</button></div>
           <div>${ingHtml}</div>
-
-          <div class="detail-block-title">
-            <span>Приготовление</span>
-          </div>
+          <div class="detail-block-title"><span>Приготовление</span></div>
           <div>${stepsHtml}</div>
-
-          <div style="margin-top: 22px; display: flex; justify-content: space-between; gap: 10px;">
+          <div style="margin-top:22px;display:flex;justify-content:space-between;gap:10px;">
             <button class="btn-secondary" id="editRecipeBtn">✏️ Редактировать</button>
             <button class="btn-danger" id="deleteRecipeBtn">🗑 Удалить</button>
-          </div>
-        `;
-
-        $('detailContent').querySelectorAll('[data-add-ing]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const text = r.ingredients[Number(btn.dataset.addIng)];
-            addToShopping(text, r.title);
-          });
-        });
-
+          </div>`;
+        $('detailContent').querySelectorAll('[data-add-ing]').forEach((btn) => btn.addEventListener('click', () => addToShopping(r.ingredients[Number(btn.dataset.addIng)], r.title)));
         $('addAllIngBtn').addEventListener('click', () => {
-          r.ingredients.forEach((item) => {
-            shopping.unshift({ id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), text: item, source: r.title, done: false });
-          });
-          saveJSON(STORAGE_KEYS.shopping, shopping);
-          updateShopBadge();
-          showToast(`Добавлено продуктов: ${r.ingredients.length}`);
+          r.ingredients.forEach((item) => shopping.unshift({ id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), text: item, source: r.title, done: false }));
+          saveJSON(shopKey(), shopping); updateShopBadge(); showToast(`Добавлено: ${r.ingredients.length}`);
         });
-
-        $('detailContent').querySelectorAll('[data-step-toggle]').forEach((row) => {
-          row.addEventListener('click', () => row.classList.toggle('done'));
-        });
-
-        $('editRecipeBtn').addEventListener('click', () => {
-          closeModal('detailModal');
-          openEditRecipeForm(r);
-        });
-
-        $('deleteRecipeBtn').addEventListener('click', () => {
+        $('detailContent').querySelectorAll('[data-step-toggle]').forEach((row) => row.addEventListener('click', () => row.classList.toggle('done')));
+        $('editRecipeBtn').addEventListener('click', () => { closeModal('detailModal'); openEditRecipeForm(r); });
+        $('deleteRecipeBtn').addEventListener('click', async () => {
           if (!confirm(`Удалить рецепт «${r.title}»?`)) return;
-          recipes = recipes.filter((x) => x.id !== id);
-          saveJSON(STORAGE_KEYS.recipes, recipes);
-          closeModal('detailModal');
-          renderAll();
-          showToast('Рецепт удалён');
-          apiFetch('/recipes/' + encodeURIComponent(id), { method: 'DELETE' })
-            .then(() => syncFromCloud())
-            .catch(() => showToast('Ошибка удаления рецепта на сервере'));
+          try {
+            await apiFetch('/recipes/' + encodeURIComponent(id), { method: 'DELETE' });
+            closeModal('detailModal');
+            await syncFromCloud();
+            showToast('Рецепт удалён');
+          } catch (err) {
+            showToast('Ошибка удаления: ' + err.message);
+          }
         });
-
         openModal('detailModal');
       }
 
-      // Add / Edit Recipe Form
       function addDynamicRow(containerId, placeholder, value = '') {
         const div = document.createElement('div');
         div.className = 'dynamic-list-row';
-        div.innerHTML = `
-          <input type="text" class="input-field" placeholder="${esc(placeholder)}" value="${esc(value)}" required />
-          <button type="button" class="icon-btn" style="flex:0 0 44px; height:44px;" title="Удалить">✕</button>
-        `;
-        div.querySelector('button').addEventListener('click', () => {
-          if ($(containerId).children.length > 1) div.remove();
-        });
+        div.innerHTML = `<input type="text" class="input-field" placeholder="${esc(placeholder)}" value="${esc(value)}" required /><button type="button" class="icon-btn" style="flex:0 0 44px;height:44px;">✕</button>`;
+        div.querySelector('button').addEventListener('click', () => { if ($(containerId).children.length > 1) div.remove(); });
         $(containerId).appendChild(div);
       }
 
@@ -1763,7 +966,6 @@
         $('addRecipeForm').reset();
         uploadedPhotoData = '';
         $('rPhotoPreview').classList.remove('visible');
-        $('rPhotoPreview').src = '';
         $('ingFieldsList').innerHTML = '';
         $('stepFieldsList').innerHTML = '';
         addDynamicRow('ingFieldsList', 'Например, Яйца — 2 шт');
@@ -1782,12 +984,7 @@
         $('rPhotoFile').value = '';
         uploadedPhotoData = r.photo && r.photo.startsWith('data:') ? r.photo : '';
         $('rPhotoUrl').value = r.photo && !r.photo.startsWith('data:') ? r.photo : '';
-        if (r.photo) {
-          $('rPhotoPreview').src = r.photo;
-          $('rPhotoPreview').classList.add('visible');
-        } else {
-          $('rPhotoPreview').classList.remove('visible');
-        }
+        if (r.photo) { $('rPhotoPreview').src = r.photo; $('rPhotoPreview').classList.add('visible'); } else { $('rPhotoPreview').classList.remove('visible'); }
         $('ingFieldsList').innerHTML = '';
         $('stepFieldsList').innerHTML = '';
         r.ingredients.forEach((ing) => addDynamicRow('ingFieldsList', 'Ингредиент и количество', ing));
@@ -1795,193 +992,113 @@
         openModal('addRecipeModal');
       }
 
-      $('openAddRecipeBtn').addEventListener('click', () => {
-        resetAddRecipeForm();
-        openModal('addRecipeModal');
-      });
-
+      $('openAddRecipeBtn').addEventListener('click', () => { resetAddRecipeForm(); openModal('addRecipeModal'); });
       $('addIngFieldBtn').addEventListener('click', () => addDynamicRow('ingFieldsList', 'Ингредиент и количество'));
       $('addStepFieldBtn').addEventListener('click', () => addDynamicRow('stepFieldsList', 'Следующий шаг...'));
-
       $('rPhotoFile').addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
+        const f = e.target.files[0]; if (!f) return;
         const reader = new FileReader();
-        reader.onload = () => {
-          uploadedPhotoData = reader.result;
-          $('rPhotoPreview').src = uploadedPhotoData;
-          $('rPhotoPreview').classList.add('visible');
-        };
-        reader.readAsDataURL(file);
+        reader.onload = () => { uploadedPhotoData = reader.result; $('rPhotoPreview').src = uploadedPhotoData; $('rPhotoPreview').classList.add('visible'); };
+        reader.readAsDataURL(f);
       });
-
       $('rPhotoUrl').addEventListener('input', (e) => {
-        const url = e.target.value.trim();
-        if (url) {
-          $('rPhotoPreview').src = url;
-          $('rPhotoPreview').classList.add('visible');
-        } else if (!uploadedPhotoData) {
-          $('rPhotoPreview').classList.remove('visible');
-        }
+        const u = e.target.value.trim();
+        if (u) { $('rPhotoPreview').src = u; $('rPhotoPreview').classList.add('visible'); }
+        else if (!uploadedPhotoData) $('rPhotoPreview').classList.remove('visible');
       });
 
-      $('addRecipeForm').addEventListener('submit', (e) => {
+      $('addRecipeForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const title = $('rTitle').value.trim();
         const category = $('rCategory').value || 'main';
         const time = $('rTime').value.trim() || '30 мин';
         const difficulty = $('rDifficulty').value;
         const photo = uploadedPhotoData || $('rPhotoUrl').value.trim() || makeSvgFood('#b9d9be', '#eef2ec', '🍽️');
+        const ingredients = Array.from($('ingFieldsList').querySelectorAll('input')).map((i) => i.value.trim()).filter(Boolean);
+        const steps = Array.from($('stepFieldsList').querySelectorAll('input')).map((i) => i.value.trim()).filter(Boolean);
+        if (!title || !ingredients.length || !steps.length) { showToast('Заполните название, продукты и шаги'); return; }
 
-        const ingredients = Array.from($('ingFieldsList').querySelectorAll('input'))
-          .map((i) => i.value.trim()).filter(Boolean);
-        const steps = Array.from($('stepFieldsList').querySelectorAll('input'))
-          .map((i) => i.value.trim()).filter(Boolean);
-
-        if (!title || !ingredients.length || !steps.length) {
-          showToast('Заполните название, продукты и шаги');
-          return;
-        }
-
-        if (editingRecipeId) {
-          const updated = { id: editingRecipeId, title, category, time, difficulty, photo, ingredients, steps };
-          recipes = recipes.map((item) => item.id === editingRecipeId ? { ...item, ...updated } : item);
-          const updatedId = editingRecipeId;
-          saveJSON(STORAGE_KEYS.recipes, recipes);
-          closeModal('addRecipeModal');
-          renderAll();
-          openRecipeDetail(updatedId);
-          showToast('Рецепт обновлён');
-          apiFetch('/recipes/' + encodeURIComponent(updatedId), {
-            method: 'PUT',
-            body: JSON.stringify(updated)
-          }).catch(() => showToast('Сохранено локально (нет связи с сервером)'));
-        } else {
-          const created = { id: 'r_' + Date.now(), title, category, time, difficulty, photo, ingredients, steps };
-          recipes.unshift(created);
-          saveJSON(STORAGE_KEYS.recipes, recipes);
-          closeModal('addRecipeModal');
-          renderAll();
-          showToast('Рецепт добавлен');
-          apiFetch('/recipes', {
-            method: 'POST',
-            body: JSON.stringify(created)
-          }).catch(() => showToast('Сохранено локально (нет связи с сервером)'));
+        try {
+          if (editingRecipeId) {
+            await apiFetch('/recipes/' + encodeURIComponent(editingRecipeId), {
+              method: 'PUT',
+              body: JSON.stringify({ title, category, time, difficulty, photo, ingredients, steps })
+            });
+            const idToOpen = editingRecipeId;
+            closeModal('addRecipeModal');
+            await syncFromCloud();
+            openRecipeDetail(idToOpen);
+            showToast('Рецепт обновлён');
+          } else {
+            await apiFetch('/recipes', {
+              method: 'POST',
+              body: JSON.stringify({ id: 'r_' + Date.now(), title, category, time, difficulty, photo, ingredients, steps })
+            });
+            closeModal('addRecipeModal');
+            await syncFromCloud();
+            showToast('Рецепт добавлен');
+          }
+        } catch (err) {
+          showToast('Ошибка сохранения: ' + err.message);
         }
       });
 
-      // Shopping List
+      // Shopping List (per-user localStorage)
       function addToShopping(text, source = '') {
-        shopping.unshift({
-          id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          text,
-          source,
-          done: false
-        });
-        saveJSON(STORAGE_KEYS.shopping, shopping);
-        updateShopBadge();
-        showToast(`Добавлено: ${text}`);
+        shopping.unshift({ id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), text, source, done: false });
+        saveJSON(shopKey(), shopping); updateShopBadge(); showToast(`Добавлено: ${text}`);
       }
-
       function updateShopBadge() {
         const count = shopping.filter((x) => !x.done).length;
         const badge = $('shopBadge');
         badge.textContent = count > 99 ? '99+' : String(count);
         badge.classList.toggle('visible', count > 0);
       }
-
       function renderShopping() {
         const left = shopping.filter((x) => !x.done).length;
         $('shopCountText').textContent = `Осталось купить: ${left} из ${shopping.length}`;
         const container = $('shopContainer');
-
         if (shopping.length === 0) {
-          container.innerHTML = `
-            <div class="empty-state">
-              <div class="empty-emoji">🛒</div>
-              <div class="empty-title">Список покупок пуст</div>
-              <div class="empty-sub">Добавьте продукты вручную или прямо из любого рецепта</div>
-            </div>`;
+          container.innerHTML = `<div class="empty-state"><div class="empty-emoji">🛒</div><div class="empty-title">Список покупок пуст</div><div class="empty-sub">Добавьте продукты вручную или прямо из любого рецепта</div></div>`;
           return;
         }
-
         container.innerHTML = `<div class="shop-card">` + shopping.map((item) => `
-          <div class="shop-item" data-shop-id="${esc(item.id)}">
-            <button class="check-circle ${item.done ? 'checked' : ''}" data-toggle-shop="${esc(item.id)}" aria-label="Отметить">
-              ${item.done ? '✓' : ''}
-            </button>
-            <div class="shop-text ${item.done ? 'checked' : ''}">
-              <span>${esc(item.text)}</span>
-              ${item.source ? `<span class="shop-source">из «${esc(item.source)}»</span>` : ''}
-            </div>
-            <button class="icon-btn" style="width:32px; height:32px; font-size:13px;" data-del-shop="${esc(item.id)}" aria-label="Удалить">✕</button>
-          </div>
-        `).join('') + `</div>`;
-
-        container.querySelectorAll('[data-toggle-shop]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const it = shopping.find((x) => x.id === btn.dataset.toggleShop);
-            if (!it) return;
-            it.done = !it.done;
-            saveJSON(STORAGE_KEYS.shopping, shopping);
-            updateShopBadge();
-            renderShopping();
-          });
-        });
-
-        container.querySelectorAll('[data-del-shop]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            shopping = shopping.filter((x) => x.id !== btn.dataset.delShop);
-            saveJSON(STORAGE_KEYS.shopping, shopping);
-            updateShopBadge();
-            renderShopping();
-          });
-        });
+          <div class="shop-item">
+            <button class="check-circle ${item.done ? 'checked' : ''}" data-toggle-shop="${esc(item.id)}">${item.done ? '✓' : ''}</button>
+            <div class="shop-text ${item.done ? 'checked' : ''}"><span>${esc(item.text)}</span>${item.source ? `<span class="shop-source">из «${esc(item.source)}»</span>` : ''}</div>
+            <button class="icon-btn" style="width:32px;height:32px;font-size:13px;" data-del-shop="${esc(item.id)}">✕</button>
+          </div>`).join('') + `</div>`;
+        container.querySelectorAll('[data-toggle-shop]').forEach((b) => b.addEventListener('click', () => {
+          const it = shopping.find((x) => x.id === b.dataset.toggleShop); if (!it) return;
+          it.done = !it.done; saveJSON(shopKey(), shopping); updateShopBadge(); renderShopping();
+        }));
+        container.querySelectorAll('[data-del-shop]').forEach((b) => b.addEventListener('click', () => {
+          shopping = shopping.filter((x) => x.id !== b.dataset.delShop); saveJSON(shopKey(), shopping); updateShopBadge(); renderShopping();
+        }));
       }
+      $('shopAddForm').addEventListener('submit', (e) => { e.preventDefault(); const v = $('shopInput').value.trim(); if (!v) return; addToShopping(v, ''); $('shopInput').value = ''; renderShopping(); });
+      $('clearDoneShopBtn').addEventListener('click', () => { shopping = shopping.filter((x) => !x.done); saveJSON(shopKey(), shopping); updateShopBadge(); renderShopping(); });
+      $('clearAllShopBtn').addEventListener('click', () => { if (!shopping.length || !confirm('Очистить весь список покупок?')) return; shopping = []; saveJSON(shopKey(), shopping); updateShopBadge(); renderShopping(); });
 
-      $('shopAddForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const val = $('shopInput').value.trim();
-        if (!val) return;
-        addToShopping(val, '');
-        $('shopInput').value = '';
-        renderShopping();
-      });
-
-      $('clearDoneShopBtn').addEventListener('click', () => {
-        shopping = shopping.filter((x) => !x.done);
-        saveJSON(STORAGE_KEYS.shopping, shopping);
-        updateShopBadge();
-        renderShopping();
-      });
-
-      $('clearAllShopBtn').addEventListener('click', () => {
-        if (shopping.length === 0) return;
-        if (!confirm('Очистить весь список покупок?')) return;
-        shopping = [];
-        saveJSON(STORAGE_KEYS.shopping, shopping);
-        updateShopBadge();
-        renderShopping();
-      });
-
-      // Init
-      renderAll();
-      updateShopBadge();
-      syncFromCloud();
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          syncFromCloud();
+      // Init: check current session
+      (async function init() {
+        try {
+          const res = await fetch(API_BASE + '/auth/me', { credentials: 'include' });
+          const data = await res.json();
+          if (data && data.user) {
+            enterApp(data.user);
+          } else {
+            handleUnauthorized();
+          }
+        } catch {
+          handleUnauthorized();
         }
+      })();
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && currentUser) syncFromCloud();
       });
     })();
-  </script>
-
-  <script>
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
   </script>
 </body>
 </html>
