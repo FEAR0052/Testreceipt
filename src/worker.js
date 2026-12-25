@@ -1,92 +1,124 @@
-// Cloudflare Worker + D1 API for Recipes (Telegram Glass)
-// Статические файлы (index.html, manifest.json, sw.js) отдаются через env.ASSETS.
-// Список покупок (shopping) хранится локально на каждом устройстве в localStorage.
+/**
+ * Cloudflare Worker backend for Recipes PWA (Telegram Glass)
+ * Uses Cloudflare D1 binding `DB` and Static Assets binding `ASSETS`.
+ */
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type'
+};
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store'
+      ...CORS_HEADERS
     }
   });
 }
 
-function mapRecipeRow(row) {
-  let ingredients = [];
-  let steps = [];
-  try { ingredients = JSON.parse(row.ingredients || '[]'); } catch {}
-  try { steps = JSON.parse(row.steps || '[]'); } catch {}
-  return {
-    id: row.id,
-    title: row.title,
-    category: row.category,
-    time: row.time || '30 мин',
-    difficulty: row.difficulty || 'Средне',
-    photo: row.photo || '',
-    ingredients,
-    steps,
-    updated_at: row.updated_at
-  };
+function safeParseArray(value) {
+  if (Array.isArray(value)) return value;
+  if (typeof value !== 'string' || !value.trim()) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
-    const method = request.method;
+    const method = request.method.toUpperCase();
 
-    // --- API routes ---
+    // Handle CORS preflight
+    if (method === 'OPTIONS' && path.startsWith('/api/')) {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+
     if (path.startsWith('/api/')) {
-      try {
-        if (!env.DB) {
-          return json({ error: 'D1 binding "DB" is not configured' }, 500);
-        }
+      if (!env.DB) {
+        return json({ error: 'D1 binding "DB" is not configured' }, 500);
+      }
 
+      try {
+        // --- CATEGORIES ---
         // GET /api/categories
         if (path === '/api/categories' && method === 'GET') {
           const { results } = await env.DB.prepare(
-            'SELECT id, name, emoji, is_system FROM categories ORDER BY created_at ASC, id ASC'
+            `SELECT id, name, emoji, is_system
+             FROM categories
+             ORDER BY is_system DESC, created_at ASC`
           ).all();
-          const categories = (results || []).map((c) => ({
-            id: c.id,
-            name: c.name,
-            emoji: c.emoji,
-            system: Boolean(c.is_system)
+
+          const categories = (results || []).map((row) => ({
+            id: row.id,
+            name: row.name,
+            emoji: row.emoji || '🍽️',
+            system: Boolean(row.is_system)
           }));
+
           return json({ categories });
         }
 
         // POST /api/categories
         if (path === '/api/categories' && method === 'POST') {
-          const body = await request.json();
-          const name = String(body.name || '').trim();
-          const emoji = String(body.emoji || '🍽️').trim();
-          const id = String(body.id || ('cat_' + Date.now())).trim();
-          if (!name) return json({ error: 'Category name is required' }, 400);
+          const b = await request.json();
+          const name = String(b.name || '').trim();
+          if (!name) return json({ error: 'Name is required' }, 400);
+          const id = String(b.id || ('cat_' + Date.now())).trim();
+          const emoji = String(b.emoji || '🍽️').trim();
+          const isSystem = b.system ? 1 : 0;
+          const now = Math.floor(Date.now() / 1000);
 
           await env.DB.prepare(
-            'INSERT INTO categories (id, name, emoji, is_system) VALUES (?, ?, ?, 0)'
-          ).bind(id, name, emoji).run();
+            `INSERT OR REPLACE INTO categories (id, name, emoji, is_system, created_at)
+             VALUES (?, ?, ?, ?, ?)`
+          ).bind(id, name, emoji, isSystem, now).run();
 
-          return json({ id, name, emoji, system: false }, 201);
+          return json({ id, name, emoji, system: Boolean(isSystem) }, 201);
         }
 
         // DELETE /api/categories/:id
         if (path.startsWith('/api/categories/') && method === 'DELETE') {
-          const catId = decodeURIComponent(path.slice('/api/categories/'.length));
-          if (!catId) return json({ error: 'Invalid id' }, 400);
-          await env.DB.prepare('UPDATE recipes SET category = ? WHERE category = ?').bind('main', catId).run();
-          await env.DB.prepare('DELETE FROM categories WHERE id = ? AND is_system = 0').bind(catId).run();
+          const id = decodeURIComponent(path.slice('/api/categories/'.length));
+          if (!id) return json({ error: 'Invalid id' }, 400);
+
+          await env.DB.prepare('DELETE FROM categories WHERE id = ?').bind(id).run();
+          await env.DB.prepare(
+            `UPDATE recipes SET category = 'main' WHERE category = ?`
+          ).bind(id).run();
+
           return json({ ok: true });
         }
 
+        // --- RECIPES ---
         // GET /api/recipes
         if (path === '/api/recipes' && method === 'GET') {
           const { results } = await env.DB.prepare(
-            'SELECT * FROM recipes ORDER BY updated_at DESC, id DESC'
+            `SELECT id, title, category, time, difficulty, photo, ingredients, steps, updated_at
+             FROM recipes
+             ORDER BY updated_at DESC`
           ).all();
-          return json({ recipes: (results || []).map(mapRecipeRow) });
+
+          const recipes = (results || []).map((row) => ({
+            id: row.id,
+            title: row.title,
+            category: row.category || 'main',
+            time: row.time || '30 мин',
+            difficulty: row.difficulty || 'Средне',
+            photo: row.photo || '',
+            ingredients: safeParseArray(row.ingredients),
+            steps: safeParseArray(row.steps),
+            updated_at: row.updated_at || 0
+          }));
+
+          return json({ recipes });
         }
 
         // POST /api/recipes
@@ -104,7 +136,8 @@ export default {
           const now = Math.floor(Date.now() / 1000);
 
           await env.DB.prepare(
-            `INSERT INTO recipes (id, title, category, time, difficulty, photo, ingredients, steps, updated_at)
+            `INSERT OR REPLACE INTO recipes
+             (id, title, category, time, difficulty, photo, ingredients, steps, updated_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
           ).bind(
             id, title, category, time, difficulty, photo,
@@ -117,40 +150,40 @@ export default {
         }
 
         // PUT /api/recipes/:id
-if (path.startsWith('/api/recipes/') && method === 'PUT') {
-const id = decodeURIComponent(path.slice('/api/recipes/'.length));
-const b = await request.json();
-const title = String(b.title || '').trim();
-if (!id || !title) return json({ error: 'ID and title are required' }, 400);
-const category = String(b.category || 'main').trim();
-const time = String(b.time || '30 мин').trim();
-const difficulty = String(b.difficulty || 'Средне').trim();
-const photo = String(b.photo || '');
-const ingredients = Array.isArray(b.ingredients) ? b.ingredients : [];
-const steps = Array.isArray(b.steps) ? b.steps : [];
-const now = Math.floor(Date.now() / 1000);
+        if (path.startsWith('/api/recipes/') && method === 'PUT') {
+          const id = decodeURIComponent(path.slice('/api/recipes/'.length));
+          const b = await request.json();
+          const title = String(b.title || '').trim();
+          if (!id || !title) return json({ error: 'ID and title are required' }, 400);
+          const category = String(b.category || 'main').trim();
+          const time = String(b.time || '30 мин').trim();
+          const difficulty = String(b.difficulty || 'Средне').trim();
+          const photo = String(b.photo || '');
+          const ingredients = Array.isArray(b.ingredients) ? b.ingredients : [];
+          const steps = Array.isArray(b.steps) ? b.steps : [];
+          const now = Math.floor(Date.now() / 1000);
 
-      const res = await env.DB.prepare(
-        `UPDATE recipes
-         SET title = ?, category = ?, time = ?, difficulty = ?, photo = ?, ingredients = ?, steps = ?, updated_at = ?
-         WHERE id = ?`
-      ).bind(
-        title, category, time, difficulty, photo,
-        JSON.stringify(ingredients), JSON.stringify(steps), now, id
-      ).run();
+          const res = await env.DB.prepare(
+            `UPDATE recipes
+             SET title = ?, category = ?, time = ?, difficulty = ?, photo = ?, ingredients = ?, steps = ?, updated_at = ?
+             WHERE id = ?`
+          ).bind(
+            title, category, time, difficulty, photo,
+            JSON.stringify(ingredients), JSON.stringify(steps), now, id
+          ).run();
 
-      return json({
-        id, title, category, time, difficulty, photo, ingredients, steps, updated_at: now,
-        updated: Boolean(res?.meta?.changes)
-      });
-}
+          return json({
+            id, title, category, time, difficulty, photo, ingredients, steps, updated_at: now,
+            updated: Boolean(res?.meta?.changes)
+          });
+        }
 
         // DELETE /api/recipes/:id
         if (path.startsWith('/api/recipes/') && method === 'DELETE') {
           const id = decodeURIComponent(path.slice('/api/recipes/'.length));
           if (!id) return json({ error: 'Invalid id' }, 400);
-          await env.DB.prepare('DELETE FROM recipes WHERE id = ?').bind(id).run();
-          return json({ ok: true });
+          const res = await env.DB.prepare('DELETE FROM recipes WHERE id = ?').bind(id).run();
+          return json({ ok: true, deleted: Boolean(res?.meta?.changes) });
         }
 
         return json({ error: 'Not found' }, 404);
