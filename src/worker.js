@@ -117,32 +117,33 @@ export default {
         }
 
         // PUT /api/recipes/:id
-        if (path.startsWith('/api/recipes/') && method === 'PUT') {
-          const id = decodeURIComponent(path.slice('/api/recipes/'.length));
-          const b = await request.json();
-          const title = String(b.title || '').trim();
-          if (!id || !title) return json({ error: 'ID and title are required' }, 400);
-          const category = String(b.category || 'main').trim();
-          const time = String(b.time || '30 мин').trim();
-          const difficulty = String(b.difficulty || 'Средне').trim();
-          const photo = String(b.photo || '');
-          const ingredients = Array.isArray(b.ingredients) ? b.ingredients : [];
-          const steps = Array.isArray(b.steps) ? b.steps : [];
-          const now = Math.floor(Date.now() / 1000);
+if (path.startsWith('/api/recipes/') && method === 'PUT') {
+const id = decodeURIComponent(path.slice('/api/recipes/'.length));
+const b = await request.json();
+const title = String(b.title || '').trim();
+if (!id || !title) return json({ error: 'ID and title are required' }, 400);
+const category = String(b.category || 'main').trim();
+const time = String(b.time || '30 мин').trim();
+const difficulty = String(b.difficulty || 'Средне').trim();
+const photo = String(b.photo || '');
+const ingredients = Array.isArray(b.ingredients) ? b.ingredients : [];
+const steps = Array.isArray(b.steps) ? b.steps : [];
+const now = Math.floor(Date.now() / 1000);
 
-          await env.DB.prepare(
-            `UPDATE recipes
-             SET title = ?, category = ?, time = ?, difficulty = ?, photo = ?, ingredients = ?, steps = ?, updated_at = ?
-             WHERE id = ?`
-          ).bind(
-            title, category, time, difficulty, photo,
-            JSON.stringify(ingredients), JSON.stringify(steps), now, id
-          ).run();
+      const res = await env.DB.prepare(
+        `UPDATE recipes
+         SET title = ?, category = ?, time = ?, difficulty = ?, photo = ?, ingredients = ?, steps = ?, updated_at = ?
+         WHERE id = ?`
+      ).bind(
+        title, category, time, difficulty, photo,
+        JSON.stringify(ingredients), JSON.stringify(steps), now, id
+      ).run();
 
-          return json({
-            id, title, category, time, difficulty, photo, ingredients, steps, updated_at: now
-          });
-        }
+      return json({
+        id, title, category, time, difficulty, photo, ingredients, steps, updated_at: now,
+        updated: Boolean(res?.meta?.changes)
+      });
+}
 
         // DELETE /api/recipes/:id
         if (path.startsWith('/api/recipes/') && method === 'DELETE') {
