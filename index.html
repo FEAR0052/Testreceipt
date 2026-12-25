@@ -1171,6 +1171,7 @@
       // --- Cloud Sync (D1 API) for categories & recipes; shopping stays localStorage ---
       const API_BASE = '/api';
       let isCloudConnected = false;
+      let isSyncing = false;
 
       async function apiFetch(path, options = {}) {
         const res = await fetch(API_BASE + path, {
@@ -1185,6 +1186,8 @@
       }
 
       async function syncFromCloud() {
+        if (isSyncing) return;
+        isSyncing = true;
         try {
           const [catRes, recRes] = await Promise.all([
             apiFetch('/categories'),
@@ -1196,16 +1199,16 @@
             saveJSON(STORAGE_KEYS.categories, categories);
           }
           if (Array.isArray(recRes.recipes)) {
-            if (recRes.recipes.length > 0) {
-              recipes = recRes.recipes;
-              saveJSON(STORAGE_KEYS.recipes, recipes);
-            }
+            recipes = recRes.recipes;
+            saveJSON(STORAGE_KEYS.recipes, recipes);
           }
           renderCategories();
           renderRecipes();
         } catch (err) {
           isCloudConnected = false;
           console.warn('Cloud sync unavailable, using local cache:', err);
+        } finally {
+          isSyncing = false;
         }
       }
 
@@ -1528,9 +1531,11 @@
           closeModal('detailModal');
           renderRecipes();
           showToast('Рецепт удалён');
-          apiFetch('/recipes/' + encodeURIComponent(id), { method: 'DELETE' }).catch(() => {
-            showToast('Ошибка удаления рецепта на сервере');
-          });
+          apiFetch('/recipes/' + encodeURIComponent(id), { method: 'DELETE' })
+            .then(() => syncFromCloud())
+            .catch(() => {
+              showToast('Ошибка удаления рецепта на сервере');
+            });
         });
 
         openModal('detailModal');
@@ -1763,6 +1768,11 @@
       renderRecipes();
       updateShopBadge();
       syncFromCloud();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          syncFromCloud();
+        }
+      });
     })();
   </script>
 
