@@ -1480,6 +1480,24 @@
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && currentUser) syncFromCloud();
       });
+
+      // PWA Service Worker registration & auto-reload on update
+      if ('serviceWorker' in navigator) {
+        let swRefreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (swRefreshing) return;
+          swRefreshing = true;
+          window.location.reload();
+        });
+
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js')
+            .then((reg) => {
+              reg.update().catch(() => {});
+            })
+            .catch((err) => console.warn('SW register error:', err));
+        });
+      }
     })();
   </script>
 </body>
