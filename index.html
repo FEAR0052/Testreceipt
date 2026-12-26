@@ -1005,10 +1005,26 @@
         if (!currentUser || isSyncing) return;
         isSyncing = true;
         try {
-          const [catRes, recRes] = await Promise.all([apiFetch('/categories'), apiFetch('/recipes')]);
+          const [catRes, recRes, shopRes] = await Promise.all([
+            apiFetch('/categories'),
+            apiFetch('/recipes'),
+            apiFetch('/shopping').catch(() => null)
+          ]);
           if (Array.isArray(catRes.categories)) categories = catRes.categories;
           if (Array.isArray(recRes.recipes)) recipes = recRes.recipes;
+
+          if (shopRes && Array.isArray(shopRes.items)) {
+            if (shopRes.items.length === 0 && shopping.length > 0) {
+              await apiFetch('/shopping/bulk', { method: 'POST', body: JSON.stringify({ items: shopping }) }).catch(() => {});
+            } else {
+              shopping = shopRes.items;
+              saveJSON(shopKey(), shopping);
+              updateShopBadge();
+            }
+          }
+
           renderAll();
+          if (!$('viewShopping').classList.contains('hidden')) renderShopping();
         } catch (err) {
           console.warn('Sync error:', err);
         } finally {
@@ -1098,7 +1114,7 @@
         $('viewShopping').classList.toggle('hidden', isRecipes);
         $('searchBarWrap').classList.toggle('hidden', !isRecipes);
         $('headerTitle').textContent = isRecipes ? 'Книга рецептов' : 'Список покупок';
-        $('headerSubtitle').textContent = isRecipes ? 'Что приготовим сегодня? 🌿' : 'Сохраняется локально на этом устройстве';
+        $('headerSubtitle').textContent = isRecipes ? 'Что приготовим сегодня? 🌿' : 'Синхронизируется с аккаунтом';
         $('tabRecipes').classList.toggle('active', isRecipes);
         $('tabShopping').classList.toggle('active', !isRecipes);
         if (!isRecipes) renderShopping();
@@ -1266,8 +1282,10 @@
           </div>`;
         $('detailContent').querySelectorAll('[data-add-ing]').forEach((btn) => btn.addEventListener('click', () => addToShopping(r.ingredients[Number(btn.dataset.addIng)], r.title)));
         $('addAllIngBtn').addEventListener('click', () => {
-          r.ingredients.forEach((item) => shopping.unshift({ id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), text: item, source: r.title, done: false }));
-          saveJSON(shopKey(), shopping); updateShopBadge(); showToast(`Добавлено: ${r.ingredients.length}`);
+          const added = r.ingredients.map((item) => ({ id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), text: item, source: r.title, done: false }));
+          added.forEach((it) => shopping.unshift(it));
+          saveJSON(shopKey(), shopping); updateShopBadge(); showToast(`Добавлено: ${added.length}`);
+          if (currentUser) apiFetch('/shopping/bulk', { method: 'POST', body: JSON.stringify({ items: added }) }).catch(() => {});
         });
         $('detailContent').querySelectorAll('[data-step-toggle]').forEach((row) => row.addEventListener('click', () => row.classList.toggle('done')));
         $('editRecipeBtn').addEventListener('click', () => { closeModal('detailModal'); openEditRecipeForm(r); });
@@ -1329,11 +1347,32 @@
       $('openAddRecipeBtn').addEventListener('click', () => { resetAddRecipeForm(); openModal('addRecipeModal'); });
       $('addIngFieldBtn').addEventListener('click', () => addDynamicRow('ingFieldsList', 'Ингредиент и количество'));
       $('addStepFieldBtn').addEventListener('click', () => addDynamicRow('stepFieldsList', 'Следующий шаг...'));
-      $('rPhotoFile').addEventListener('change', (e) => {
+      $('rPhotoFile').addEventListener('change', async (e) => {
         const f = e.target.files[0]; if (!f) return;
-        const reader = new FileReader();
-        reader.onload = () => { uploadedPhotoData = reader.result; $('rPhotoPreview').src = uploadedPhotoData; $('rPhotoPreview').classList.add('visible'); };
-        reader.readAsDataURL(f);
+        try {
+          const fd = new FormData();
+          fd.append('file', f);
+          const res = await fetch(API_BASE + '/media/upload', {
+            method: 'POST',
+            credentials: 'include',
+            body: fd
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.url) throw new Error(data.error || 'Upload failed');
+          uploadedPhotoData = data.url;
+          $('rPhotoPreview').src = uploadedPhotoData;
+          $('rPhotoPreview').classList.add('visible');
+          showToast('Фото загружено в R2');
+        } catch (err) {
+          console.warn('R2 upload fallback to base64:', err);
+          const reader = new FileReader();
+          reader.onload = () => {
+            uploadedPhotoData = reader.result;
+            $('rPhotoPreview').src = uploadedPhotoData;
+            $('rPhotoPreview').classList.add('visible');
+          };
+          reader.readAsDataURL(f);
+        }
       });
       $('rPhotoUrl').addEventListener('input', (e) => {
         const u = e.target.value.trim();
@@ -1379,8 +1418,10 @@
 
       // Shopping List
       function addToShopping(text, source = '') {
-        shopping.unshift({ id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), text, source, done: false });
+        const item = { id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), text, source, done: false };
+        shopping.unshift(item);
         saveJSON(shopKey(), shopping); updateShopBadge(); showToast(`Добавлено: ${text}`);
+        if (currentUser) apiFetch('/shopping', { method: 'POST', body: JSON.stringify(item) }).catch(() => {});
       }
       function updateShopBadge() {
         const count = shopping.filter((x) => !x.done).length;
@@ -1405,14 +1446,24 @@
         container.querySelectorAll('[data-toggle-shop]').forEach((b) => b.addEventListener('click', () => {
           const it = shopping.find((x) => x.id === b.dataset.toggleShop); if (!it) return;
           it.done = !it.done; saveJSON(shopKey(), shopping); updateShopBadge(); renderShopping();
+          if (currentUser) apiFetch('/shopping', { method: 'POST', body: JSON.stringify(it) }).catch(() => {});
         }));
         container.querySelectorAll('[data-del-shop]').forEach((b) => b.addEventListener('click', () => {
-          shopping = shopping.filter((x) => x.id !== b.dataset.delShop); saveJSON(shopKey(), shopping); updateShopBadge(); renderShopping();
+          const id = b.dataset.delShop;
+          shopping = shopping.filter((x) => x.id !== id); saveJSON(shopKey(), shopping); updateShopBadge(); renderShopping();
+          if (currentUser) apiFetch('/shopping/' + encodeURIComponent(id), { method: 'DELETE' }).catch(() => {});
         }));
       }
       $('shopAddForm').addEventListener('submit', (e) => { e.preventDefault(); const v = $('shopInput').value.trim(); if (!v) return; addToShopping(v, ''); $('shopInput').value = ''; renderShopping(); });
-      $('clearDoneShopBtn').addEventListener('click', () => { shopping = shopping.filter((x) => !x.done); saveJSON(shopKey(), shopping); updateShopBadge(); renderShopping(); });
-      $('clearAllShopBtn').addEventListener('click', () => { if (!shopping.length || !confirm('Очистить весь список покупок?')) return; shopping = []; saveJSON(shopKey(), shopping); updateShopBadge(); renderShopping(); });
+      $('clearDoneShopBtn').addEventListener('click', () => {
+        shopping = shopping.filter((x) => !x.done); saveJSON(shopKey(), shopping); updateShopBadge(); renderShopping();
+        if (currentUser) apiFetch('/shopping/done', { method: 'DELETE' }).catch(() => {});
+      });
+      $('clearAllShopBtn').addEventListener('click', () => {
+        if (!shopping.length || !confirm('Очистить весь список покупок?')) return;
+        shopping = []; saveJSON(shopKey(), shopping); updateShopBadge(); renderShopping();
+        if (currentUser) apiFetch('/shopping/all', { method: 'DELETE' }).catch(() => {});
+      });
 
       // Init
       (async function init() {
