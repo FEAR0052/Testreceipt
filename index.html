@@ -51,26 +51,26 @@
     }
 
     [data-theme="dark"] {
-      --bg: #101613;
-      --bg-grad-1: rgba(48, 82, 62, 0.42);
-      --bg-grad-2: rgba(92, 74, 52, 0.28);
-      --bg-grad-3: rgba(32, 54, 42, 0.45);
-      --surface-rgb: 28, 36, 31;
-      --surface-muted-rgb: 38, 48, 42;
-      --glass-bar-rgb: 26, 34, 29;
-      --surface-strong: rgba(24, 31, 27, 0.94);
-      --glass-border: rgba(255, 255, 255, 0.14);
+      --bg: #111518;
+      --bg-grad-1: rgba(72, 82, 92, 0.32);
+      --bg-grad-2: rgba(42, 49, 56, 0.40);
+      --bg-grad-3: rgba(26, 31, 36, 0.48);
+      --surface-rgb: 33, 39, 45;
+      --surface-muted-rgb: 44, 51, 58;
+      --glass-bar-rgb: 26, 31, 36;
+      --surface-strong: rgba(25, 30, 35, 0.95);
+      --glass-border: rgba(226, 232, 240, 0.16);
       --border-subtle: rgba(255, 255, 255, 0.08);
-      --text: #f2f5f2;
-      --text-secondary: #98a89e;
-      --accent: #7ab893;
-      --accent-dark: #5e9b77;
-      --accent-soft: rgba(122, 184, 147, 0.20);
-      --pill-bg: rgba(255, 255, 255, 0.10);
+      --text: #f1f5f7;
+      --text-secondary: #9aa6b2;
+      --accent: #cbd5de;
+      --accent-dark: #9aa6b2;
+      --accent-soft: rgba(203, 213, 222, 0.16);
+      --pill-bg: rgba(255, 255, 255, 0.11);
       --danger: #ff6b6b;
       --success: #5cd18a;
-      --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.34);
-      --shadow-bar: 0 16px 40px rgba(0, 0, 0, 0.52);
+      --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.38);
+      --shadow-bar: 0 16px 40px rgba(0, 0, 0, 0.55);
     }
 
     /* Palette 1: Pure White ("Чистый Белый") */
@@ -91,16 +91,20 @@
       --border-subtle: rgba(26, 29, 33, 0.08);
     }
     [data-theme="dark"][data-palette="white"] {
-      --bg: #121417;
-      --bg-grad-1: rgba(58, 64, 72, 0.35);
-      --bg-grad-2: rgba(38, 42, 48, 0.40);
-      --bg-grad-3: rgba(28, 31, 36, 0.45);
-      --surface-rgb: 30, 33, 38;
-      --surface-muted-rgb: 40, 44, 50;
-      --glass-bar-rgb: 26, 29, 34;
-      --accent: #e6e9ed;
-      --accent-dark: #c5cbd3;
-      --accent-soft: rgba(230, 233, 237, 0.16);
+      --bg: #121619;
+      --bg-grad-1: rgba(82, 92, 102, 0.30);
+      --bg-grad-2: rgba(45, 52, 59, 0.38);
+      --bg-grad-3: rgba(28, 33, 38, 0.46);
+      --surface-rgb: 34, 40, 46;
+      --surface-muted-rgb: 46, 53, 60;
+      --glass-bar-rgb: 27, 32, 37;
+      --surface-strong: rgba(26, 31, 36, 0.95);
+      --glass-border: rgba(230, 236, 242, 0.18);
+      --text: #f3f6f8;
+      --text-secondary: #9ba7b4;
+      --accent: #e2e8ee;
+      --accent-dark: #b4c0cc;
+      --accent-soft: rgba(226, 232, 238, 0.16);
     }
 
     /* Palette 2: Warm Honey ("Тёплый Мёд") */
@@ -585,7 +589,6 @@
         </div>
         <div class="header-actions">
           <button class="icon-btn" id="profileBtn" title="Настройки и профиль" aria-label="Настройки и профиль">👤</button>
-          <button class="icon-btn" id="themeToggle" title="Сменить тему" aria-label="Сменить тему">🌙</button>
           <button class="icon-btn" id="openAddRecipeBtn" title="Новый рецепт" aria-label="Новый рецепт">＋</button>
         </div>
       </div>
@@ -666,7 +669,13 @@
       </div>
 
       <div class="settings-box">
-        <div class="settings-box-title">Цветовая палитра</div>
+        <div class="settings-box-title">Цветовая палитра и тема</div>
+        <div class="slider-row" style="margin-bottom: 12px;">
+          <div class="seg-control">
+            <button type="button" class="seg-btn" id="themeLightBtn" data-theme-opt="light">☀️ Светлая</button>
+            <button type="button" class="seg-btn" id="themeDarkBtn" data-theme-opt="dark">🌙 Тёмная</button>
+          </div>
+        </div>
         <div class="palette-grid" id="paletteGrid">
           <button type="button" class="palette-btn" data-palette-opt="white">
             <span class="palette-swatch" style="background: linear-gradient(135deg, #ffffff, #d7dce2);"></span>
@@ -1009,15 +1018,18 @@
 
       // Theme
       function applyTheme(theme) {
-        document.documentElement.setAttribute('data-theme', theme);
-        $('themeToggle').textContent = theme === 'dark' ? '☀️' : '🌙';
-        saveJSON(THEME_KEY, theme);
+        const nextTheme = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', nextTheme);
+        document.querySelectorAll('[data-theme-opt]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.themeOpt === nextTheme);
+        });
+        saveJSON(THEME_KEY, nextTheme);
       }
       applyTheme(loadJSON(THEME_KEY,
         window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
       ));
-      $('themeToggle').addEventListener('click', () => {
-        applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      document.querySelectorAll('[data-theme-opt]').forEach((btn) => {
+        btn.addEventListener('click', () => applyTheme(btn.dataset.themeOpt));
       });
 
       // Toast
