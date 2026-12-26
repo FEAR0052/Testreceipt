@@ -179,6 +179,90 @@ async function seedDefaultCategoriesForUser(env, userId) {
   await env.DB.batch(stmts);
 }
 
+async function handleShoppingList(env, user, request) {
+  const { results } = await env.DB.prepare(
+    `SELECT id, text, source, done, created_at, updated_at
+     FROM shopping_items
+     WHERE user_id = ?
+     ORDER BY created_at DESC`
+  ).bind(user.id).all();
+
+  return json({
+    items: (results || []).map((r) => ({
+      id: r.id,
+      text: r.text,
+      source: r.source || '',
+      done: Boolean(r.done),
+      updated_at: r.updated_at
+    }))
+  }, 200, {}, request);
+}
+
+async function handleShoppingUpsert(request, env, user) {
+  const b = await request.json().catch(() => ({}));
+  const text = String(b.text || '').trim();
+  if (!text) return json({ error: 'Пустой текст позиции' }, 400, {}, request);
+
+  const now = Date.now();
+  const id = String(b.id || `s_${now}_${crypto.randomUUID().slice(0, 6)}`);
+  const source = String(b.source || '').trim();
+  const done = b.done ? 1 : 0;
+
+  await env.DB.prepare(
+    `INSERT INTO shopping_items (id, user_id, text, source, done, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET
+       text = excluded.text,
+       source = excluded.source,
+       done = excluded.done,
+       updated_at = excluded.updated_at
+     WHERE shopping_items.user_id = excluded.user_id`
+  ).bind(id, user.id, text, source, done, now, now).run();
+
+  return json({ item: { id, text, source, done: Boolean(done), updated_at: now } }, 201, {}, request);
+}
+
+async function handleShoppingBulkAdd(request, env, user) {
+  const b = await request.json().catch(() => ({}));
+  const items = Array.isArray(b.items) ? b.items : [];
+  if (!items.length) return json({ added: 0 }, 200, {}, request);
+
+  const now = Date.now();
+  const stmts = items
+    .map((it) => ({
+      id: String(it.id || `s_${now}_${crypto.randomUUID().slice(0, 6)}`),
+      text: String(it.text || '').trim(),
+      source: String(it.source || '').trim(),
+      done: it.done ? 1 : 0
+    }))
+    .filter((it) => it.text)
+    .map((it) =>
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO shopping_items (id, user_id, text, source, done, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      ).bind(it.id, user.id, it.text, it.source, it.done, now, now)
+    );
+
+  if (stmts.length) await env.DB.batch(stmts);
+  return json({ added: stmts.length }, 201, {}, request);
+}
+
+async function handleShoppingDelete(env, user, id, mode, request) {
+  if (mode === 'done') {
+    await env.DB.prepare('DELETE FROM shopping_items WHERE user_id = ? AND done = 1')
+      .bind(user.id).run();
+    return json({ ok: true }, 200, {}, request);
+  }
+  if (mode === 'all') {
+    await env.DB.prepare('DELETE FROM shopping_items WHERE user_id = ?')
+      .bind(user.id).run();
+    return json({ ok: true }, 200, {}, request);
+  }
+  await env.DB.prepare('DELETE FROM shopping_items WHERE user_id = ? AND id = ?')
+    .bind(user.id, id).run();
+  return json({ ok: true }, 200, {}, request);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -290,6 +374,27 @@ export default {
         const user = await getSessionUser(request, env);
         if (!user) {
           return json({ error: 'Требуется авторизация' }, 401, {}, request);
+        }
+
+        // --- SHOPPING SYNC ROUTES ---
+        if (path === '/api/shopping' && method === 'GET') {
+          return handleShoppingList(env, user, request);
+        }
+        if (path === '/api/shopping' && method === 'POST') {
+          return handleShoppingUpsert(request, env, user);
+        }
+        if (path === '/api/shopping/bulk' && method === 'POST') {
+          return handleShoppingBulkAdd(request, env, user);
+        }
+        if (path === '/api/shopping/done' && method === 'DELETE') {
+          return handleShoppingDelete(env, user, null, 'done', request);
+        }
+        if (path === '/api/shopping/all' && method === 'DELETE') {
+          return handleShoppingDelete(env, user, null, 'all', request);
+        }
+        if (path.startsWith('/api/shopping/') && method === 'DELETE') {
+          const id = decodeURIComponent(path.slice('/api/shopping/'.length));
+          return handleShoppingDelete(env, user, id, 'one', request);
         }
 
         // GET /api/categories
