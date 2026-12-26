@@ -494,11 +494,23 @@
       backdrop-filter: blur(var(--glass-blur)) saturate(190%);
       -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(190%);
       border: 1px solid var(--glass-border); box-shadow: var(--shadow-bar);
-      display: flex; align-items: center; justify-content: space-between; padding: 6px; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between; padding: 6px; gap: 6px; z-index: 40;
     }
     .tab-btn { flex: 1; height: 52px; border-radius: 999px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--text-secondary); position: relative; }
     .tab-btn .tab-icon { font-size: 19px; line-height: 1; }
     .tab-btn.active { background: var(--pill-bg); color: var(--text); box-shadow: 0 4px 14px rgba(0,0,0,0.06); }
+    .tab-fab {
+      flex: 0 0 56px; width: 56px; height: 56px; border-radius: 50%;
+      margin-top: -16px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: #fff; font-size: 28px; font-weight: 400; line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 3px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .tab-fab:active { transform: scale(0.92); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18); }
+    [data-theme="dark"] .tab-fab { border-color: rgba(255, 255, 255, 0.18); }
     .tab-badge { position: absolute; top: 5px; right: calc(50% - 26px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; display: none; align-items: center; justify-content: center; }
     .tab-badge.visible { display: inline-flex; }
 
@@ -588,8 +600,12 @@
           <div class="app-subtitle" id="headerSubtitle">Что приготовим сегодня? 🌿</div>
         </div>
         <div class="header-actions">
-          <button class="icon-btn" id="profileBtn" title="Настройки и профиль" aria-label="Настройки и профиль">👤</button>
-          <button class="icon-btn" id="openAddRecipeBtn" title="Новый рецепт" aria-label="Новый рецепт">＋</button>
+          <button class="icon-btn" id="profileBtn" title="Настройки и профиль" aria-label="Настройки и профиль">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
         </div>
       </div>
 
@@ -647,6 +663,7 @@
       <span class="tab-icon">🍳</span>
       <span>Рецепты</span>
     </button>
+    <button class="tab-fab" id="openAddRecipeBtn" title="Новый рецепт" aria-label="Новый рецепт">＋</button>
     <button class="tab-btn" data-tab="shopping" id="tabShopping">
       <span class="tab-icon">🛒</span>
       <span>Покупки</span>
@@ -1240,7 +1257,7 @@
 
         const grid = $('recipesGrid');
         if (filtered.length === 0) {
-          grid.innerHTML = `<div class="empty-state"><div class="empty-emoji">🍳</div><div class="empty-title">Пока нет рецептов</div><div class="empty-sub">Нажмите «＋» в правом верхнем углу, чтобы добавить первый рецепт</div></div>`;
+          grid.innerHTML = `<div class="empty-state"><div class="empty-emoji">🍳</div><div class="empty-title">Пока нет рецептов</div><div class="empty-sub">Нажмите «＋» внизу по центру, чтобы добавить первый рецепт</div></div>`;
           return;
         }
         grid.innerHTML = filtered.map((r) => `
