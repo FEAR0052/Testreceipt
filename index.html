@@ -1795,20 +1795,78 @@
         return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
       }
 
+      let sharedAudioCtx = null;
+      function unlockAudio() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+          if (sharedAudioCtx.state === 'suspended') {
+            sharedAudioCtx.resume().catch(() => {});
+          }
+          // Silent buffer unlock for iOS Safari
+          const buf = sharedAudioCtx.createBuffer(1, 1, 22050);
+          const src = sharedAudioCtx.createBufferSource();
+          src.buffer = buf;
+          src.connect(sharedAudioCtx.destination);
+          src.start(0);
+        } catch {}
+      }
+
+      function requestNotifyPermission() {
+        try {
+          if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission().catch(() => {});
+          }
+        } catch {}
+      }
+
+      function notifyTimerDone(title, body) {
+        beepDone();
+        showToast(body || title);
+        try {
+          if ('Notification' in window && Notification.permission === 'granted') {
+            if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+              navigator.serviceWorker.ready.then((reg) => {
+                reg.showNotification(title, {
+                  body: body || 'Время вышло!',
+                  icon: './icon-192.png?v=1',
+                  vibrate: [200, 100, 200],
+                  tag: 'recipe-timer'
+                });
+              }).catch(() => {});
+            } else {
+              new Notification(title, { body: body || 'Время вышло!', icon: './icon-192.png?v=1' });
+            }
+          }
+        } catch {}
+      }
+
       function beepDone() {
         try {
-          const ctx = new (window.AudioContext || window.webkitAudioContext)();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(880, ctx.currentTime);
-          gain.gain.setValueAtTime(0.15, ctx.currentTime);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.35);
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+            if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume().catch(() => {});
+            const now = sharedAudioCtx.currentTime;
+            // Play 3 short pleasant chimes so it's clearly audible
+            [0, 0.25, 0.5].forEach((offset, i) => {
+              const osc = sharedAudioCtx.createOscillator();
+              const gain = sharedAudioCtx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(i === 2 ? 1046.5 : 880, now + offset);
+              gain.gain.setValueAtTime(0.28, now + offset);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.2);
+              osc.connect(gain);
+              gain.connect(sharedAudioCtx.destination);
+              osc.start(now + offset);
+              osc.stop(now + offset + 0.22);
+            });
+          }
         } catch {}
-        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        try {
+          if (navigator.vibrate) navigator.vibrate([250, 100, 250, 100, 250]);
+        } catch {}
       }
 
       const inlineTimers = new WeakMap();
@@ -1821,24 +1879,25 @@
           btn.textContent = '⏱ ' + formatTimer(initialSec);
           return;
         }
-        let rem = initialSec;
+        unlockAudio();
+        requestNotifyPermission();
+        const endAt = Date.now() + initialSec * 1000;
         btn.classList.remove('done');
         btn.classList.add('running');
-        btn.textContent = '⏸ ' + formatTimer(rem);
+        btn.textContent = '⏸ ' + formatTimer(initialSec);
         const id = setInterval(() => {
-          rem -= 1;
+          const rem = Math.ceil((endAt - Date.now()) / 1000);
           if (rem <= 0) {
             clearInterval(id);
             inlineTimers.delete(btn);
             btn.classList.remove('running');
             btn.classList.add('done');
             btn.textContent = '✓ Готово!';
-            beepDone();
-            showToast('Таймер завершён!');
+            notifyTimerDone('Таймер завершён', 'Время шага вышло!');
             return;
           }
           btn.textContent = '⏸ ' + formatTimer(rem);
-        }, 1000);
+        }, 500);
         inlineTimers.set(btn, { id });
       }
 
@@ -1900,21 +1959,23 @@
             renderCookStep();
             return;
           }
+          unlockAudio();
+          requestNotifyPermission();
           if (cookTimerRem <= 0) cookTimerRem = autoSec || 60;
+          const cookEndAt = Date.now() + cookTimerRem * 1000;
           cookTimerRunning = true;
           cookTimerId = setInterval(() => {
-            cookTimerRem -= 1;
+            cookTimerRem = Math.max(0, Math.ceil((cookEndAt - Date.now()) / 1000));
             const d = $('cookTimerDisplay');
             if (d) d.textContent = formatTimer(cookTimerRem);
             if (cookTimerRem <= 0) {
               stopCookTimer();
-              beepDone();
-              showToast('Таймер шага завершён!');
+              notifyTimerDone(cookRecipe ? cookRecipe.title : 'Книга рецептов', 'Таймер шага завершён!');
               if (d) d.classList.add('done');
               const btn = $('cookTimerToggleBtn');
               if (btn) btn.textContent = '▶ Старт';
             }
-          }, 1000);
+          }, 500);
           renderCookStep();
         });
         $('cookTimerResetBtn').addEventListener('click', () => {
