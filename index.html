@@ -856,7 +856,10 @@
             <span class="mp-week-label" id="mpWeekLabel">—</span>
             <button type="button" class="mp-week-btn" id="mpNextWeekBtn" aria-label="Следующая неделя">›</button>
           </div>
-          <button type="button" class="section-action" id="mpTodayWeekBtn">Текущая</button>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span id="mpSyncBadge" style="font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--surface);border:1px solid var(--glass-border);color:var(--text-secondary);">Локально</span>
+            <button type="button" class="section-action" id="mpTodayWeekBtn">Текущая</button>
+          </div>
         </div>
 
         <div class="mp-actions">
@@ -1191,6 +1194,9 @@
       let mpActiveDate = null;
       let mpCollapsed = {};
       let mpPickerTarget = null; // { dateKey, slot }
+      let mpDirty = false;
+      let mpSyncTimer = null;
+      let mpSyncStatus = 'local'; // 'local' | 'syncing' | 'synced' | 'offline' | 'error'
       let activeDraftId = null;
       let activeCategory = 'all';
       let searchQuery = '';
@@ -1233,6 +1239,7 @@
       function nutritionKey() { return currentUser ? 'rb_nutrition_' + currentUser.id : 'rb_nutrition_guest'; }
       function draftsKey() { return currentUser ? 'rb_drafts_' + currentUser.id : 'rb_drafts_guest'; }
       function mealPlanKey() { return currentUser ? 'rb_mealplan_' + currentUser.id : 'rb_mealplan_guest'; }
+      function mealPlanMetaKey() { return currentUser ? 'rb_mealplan_meta_' + currentUser.id : 'rb_mealplan_meta_guest'; }
 
       function getRecipeNutrition(r) {
         if (!r) return null;
@@ -1353,6 +1360,11 @@
         recipes = [];
         shopping = [];
         drafts = [];
+        mealPlan = {};
+        mpDirty = false;
+        mpSyncStatus = 'local';
+        clearTimeout(mpSyncTimer);
+        mpSyncTimer = null;
         activeDraftId = null;
         $('appShell').classList.add('hidden');
         $('tabBar').classList.add('hidden');
@@ -1370,6 +1382,10 @@
         drafts = loadJSON(draftsKey(), []);
         mealPlan = loadJSON(mealPlanKey(), {});
         applyAppearance(loadJSON(appearanceKey(), appearance));
+        const mpMeta = getMealPlanMeta();
+        mpDirty = mpMeta.dirty;
+        mpSyncStatus = mpMeta.dirty ? 'error' : 'local';
+        updateMpSyncBadge();
         updateShopBadge();
         syncFromCloud();
       }
@@ -1410,6 +1426,7 @@
             }
           }
 
+          await syncMealPlanFromCloud();
           renderAll();
           if (!$('viewShopping').classList.contains('hidden')) renderShopping();
         } catch (err) {
@@ -1636,8 +1653,8 @@
           }
 
           if (data.mealPlan && typeof data.mealPlan === 'object') {
-            mealPlan = { ...mealPlan, ...data.mealPlan };
-            saveJSON(mealPlanKey(), mealPlan);
+            mealPlan = mergeMealPlans(mealPlan, data.mealPlan);
+            persistMealPlan({ immediate: true });
           }
 
           await syncFromCloud();
@@ -2599,6 +2616,169 @@
       });
 
       // Weekly Meal Plan (Пн–Вс)
+      function sanitizeMealPlan(raw) {
+        if (!raw || typeof raw !== 'object') return {};
+        const clean = {};
+        const validSlots = ['breakfast', 'lunch', 'dinner', 'snack'];
+        Object.entries(raw).forEach(([dk, day]) => {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(dk) || !day || typeof day !== 'object') return;
+          const entry = {};
+          validSlots.forEach((slot) => {
+            if (typeof day[slot] === 'string' && day[slot].trim()) entry[slot] = day[slot].trim();
+          });
+          if (Object.keys(entry).length) clean[dk] = entry;
+        });
+        return clean;
+      }
+
+      function getMealPlanMeta() {
+        const meta = loadJSON(mealPlanMetaKey(), { updatedAt: 0, dirty: false });
+        return {
+          updatedAt: Number(meta?.updatedAt) || 0,
+          dirty: !!meta?.dirty
+        };
+      }
+
+      function setMealPlanMeta(next) {
+        saveJSON(mealPlanMetaKey(), {
+          updatedAt: Number(next?.updatedAt) || 0,
+          dirty: !!next?.dirty
+        });
+      }
+
+      function updateMpSyncBadge() {
+        const badge = $('mpSyncBadge');
+        if (!badge) return;
+        const map = {
+          synced: { text: '☁️ В облаке', color: 'var(--success)' },
+          syncing: { text: '↻ Сихн...', color: 'var(--accent)' },
+          offline: { text: '📴 Офлайн', color: 'var(--text-secondary)' },
+          error: { text: '⚠️ Очередь', color: 'var(--danger)' },
+          local: { text: mpDirty ? '• Не сохранено' : 'Локально', color: mpDirty ? 'var(--accent)' : 'var(--text-secondary)' }
+        };
+        const st = map[mpSyncStatus] || map.local;
+        badge.textContent = st.text;
+        badge.style.color = st.color;
+      }
+
+      function mergeMealPlans(localPlan, remotePlan) {
+        const merged = sanitizeMealPlan(remotePlan);
+        const loc = sanitizeMealPlan(localPlan);
+        Object.entries(loc).forEach(([dk, slots]) => {
+          merged[dk] = { ...(merged[dk] || {}), ...slots };
+        });
+        return merged;
+      }
+
+      function persistMealPlan(options = {}) {
+        mealPlan = sanitizeMealPlan(mealPlan);
+        saveJSON(mealPlanKey(), mealPlan);
+        const nowTs = Date.now();
+        mpDirty = true;
+        setMealPlanMeta({ updatedAt: nowTs, dirty: true });
+        mpSyncStatus = currentUser ? 'syncing' : 'local';
+        updateMpSyncBadge();
+        if (!currentUser) return;
+        if (options.immediate) {
+          pushMealPlanToCloud();
+        } else {
+          clearTimeout(mpSyncTimer);
+          mpSyncTimer = setTimeout(() => { pushMealPlanToCloud(); }, 700);
+        }
+      }
+
+      async function pushMealPlanToCloud() {
+        if (!currentUser) return;
+        clearTimeout(mpSyncTimer);
+        mpSyncTimer = null;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          mpSyncStatus = 'offline';
+          updateMpSyncBadge();
+          return;
+        }
+        const meta = getMealPlanMeta();
+        const payload = {
+          meal_plan: sanitizeMealPlan(mealPlan),
+          updated_at: meta.updatedAt || Date.now()
+        };
+        mpSyncStatus = 'syncing';
+        updateMpSyncBadge();
+        try {
+          const res = await apiFetch('/meal-plan', {
+            method: 'PUT',
+            body: JSON.stringify(payload)
+          });
+          if (res && res.meal_plan && typeof res.meal_plan === 'object') {
+            mealPlan = sanitizeMealPlan(res.meal_plan);
+            saveJSON(mealPlanKey(), mealPlan);
+          }
+          mpDirty = false;
+          setMealPlanMeta({ updatedAt: Number(res?.updated_at) || payload.updated_at, dirty: false });
+          mpSyncStatus = 'synced';
+          updateMpSyncBadge();
+          if (!$('viewMealPlan').classList.contains('hidden')) renderMealPlan();
+        } catch (err) {
+          console.warn('Meal plan push error:', err);
+          mpSyncStatus = navigator.onLine === false ? 'offline' : 'error';
+          updateMpSyncBadge();
+        }
+      }
+
+      async function syncMealPlanFromCloud() {
+        if (!currentUser) return;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          mpSyncStatus = 'offline';
+          updateMpSyncBadge();
+          return;
+        }
+        const meta = getMealPlanMeta();
+        mpDirty = meta.dirty;
+        mpSyncStatus = 'syncing';
+        updateMpSyncBadge();
+        try {
+          const res = await apiFetch('/meal-plan').catch(() => null);
+          if (!res) {
+            mpSyncStatus = mpDirty ? 'error' : 'local';
+            updateMpSyncBadge();
+            return;
+          }
+          const remotePlan = sanitizeMealPlan(res.meal_plan ?? res.mealPlan ?? res.data);
+          const remoteTs = Number(res.updated_at ?? res.updatedAt ?? 0) || 0;
+
+          if (meta.dirty && meta.updatedAt > remoteTs) {
+            await pushMealPlanToCloud();
+            return;
+          }
+
+          if (Object.keys(remotePlan).length > 0) {
+            if (meta.dirty && remoteTs > 0) {
+              mealPlan = mergeMealPlans(mealPlan, remotePlan);
+              saveJSON(mealPlanKey(), mealPlan);
+              await pushMealPlanToCloud();
+            } else {
+              mealPlan = remotePlan;
+              saveJSON(mealPlanKey(), mealPlan);
+              mpDirty = false;
+              setMealPlanMeta({ updatedAt: remoteTs || Date.now(), dirty: false });
+              mpSyncStatus = 'synced';
+              updateMpSyncBadge();
+            }
+          } else if (Object.keys(mealPlan).length > 0) {
+            await pushMealPlanToCloud();
+          } else {
+            mpDirty = false;
+            setMealPlanMeta({ updatedAt: remoteTs, dirty: false });
+            mpSyncStatus = 'synced';
+            updateMpSyncBadge();
+          }
+          if (!$('viewMealPlan').classList.contains('hidden')) renderMealPlan();
+        } catch (err) {
+          console.warn('Meal plan pull error:', err);
+          mpSyncStatus = 'error';
+          updateMpSyncBadge();
+        }
+      }
+
       const MP_DAY_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
       const MP_DAY_FULL = ['ПОНЕДЕЛЬНИК', 'ВТОРНИК', 'СРЕДА', 'ЧЕТВЕРГ', 'ПЯТНИЦА', 'СУББОТА', 'ВОСКРЕСЕНЬЕ'];
       const MP_MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
@@ -2697,7 +2877,7 @@
             const { dateKey, slot } = mpPickerTarget;
             if (!mealPlan[dateKey]) mealPlan[dateKey] = {};
             mealPlan[dateKey][slot] = btn.dataset.pickRecipe;
-            saveJSON(mealPlanKey(), mealPlan);
+            persistMealPlan();
             closeModal('mealPickerModal');
             renderMealPlan();
             showToast('Блюдо добавлено в меню');
@@ -2720,6 +2900,7 @@
 
         const weekIngs = collectWeekIngredients(dates);
         $('mpShopIngCount').textContent = String(weekIngs.length);
+        updateMpSyncBadge();
 
         // Strip
         $('mpDaysStrip').innerHTML = dates.map((d, idx) => {
@@ -2827,7 +3008,8 @@
             const [dk, slot] = btn.dataset.mpDel.split('|');
             if (mealPlan[dk]) {
               delete mealPlan[dk][slot];
-              saveJSON(mealPlanKey(), mealPlan);
+              if (!Object.keys(mealPlan[dk]).length) delete mealPlan[dk];
+              persistMealPlan();
               renderMealPlan();
             }
           });
@@ -2858,7 +3040,7 @@
             }
           });
         });
-        saveJSON(mealPlanKey(), mealPlan);
+        persistMealPlan({ immediate: true });
         renderMealPlan();
         showToast(filled ? `Заполнено слотов: ${filled}` : 'Все слоты уже заполнены');
       });
@@ -2904,7 +3086,23 @@
       })();
 
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && currentUser) syncFromCloud();
+        if (document.visibilityState === 'visible' && currentUser) {
+          syncFromCloud();
+        } else if (document.visibilityState === 'hidden' && currentUser && mpDirty) {
+          pushMealPlanToCloud();
+        }
+      });
+      window.addEventListener('online', () => {
+        if (currentUser) {
+          if (mpDirty) pushMealPlanToCloud();
+          else syncMealPlanFromCloud();
+        }
+      });
+      window.addEventListener('offline', () => {
+        if (currentUser) {
+          mpSyncStatus = 'offline';
+          updateMpSyncBadge();
+        }
       });
 
       // PWA Service Worker registration & auto-reload on update
