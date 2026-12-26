@@ -1330,10 +1330,15 @@
           </div>`;
         $('detailContent').querySelectorAll('[data-add-ing]').forEach((btn) => btn.addEventListener('click', () => addToShopping(r.ingredients[Number(btn.dataset.addIng)], r.title)));
         $('addAllIngBtn').addEventListener('click', () => {
-          const added = r.ingredients.map((item) => ({ id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), text: item, source: r.title, done: false }));
-          added.forEach((it) => shopping.unshift(it));
-          saveJSON(shopKey(), shopping); updateShopBadge(); showToast(`Добавлено: ${added.length}`);
-          if (currentUser) apiFetch('/shopping/bulk', { method: 'POST', body: JSON.stringify({ items: added }) }).catch(() => {});
+          const result = addIngredientsToShopping(r.ingredients, r.title);
+          const parts = [];
+          if (result.addedCount) parts.push(`добавлено: ${result.addedCount}`);
+          if (result.restoredCount) parts.push(`возвращено: ${result.restoredCount}`);
+          if (result.skippedCount) parts.push(`уже в списке: ${result.skippedCount}`);
+          showToast(parts.length ? parts.join(' • ') : 'Все продукты уже в списке');
+          if (currentUser && result.changedItems.length) {
+            apiFetch('/shopping/bulk', { method: 'POST', body: JSON.stringify({ items: result.changedItems }) }).catch(() => {});
+          }
         });
         $('detailContent').querySelectorAll('[data-step-toggle]').forEach((row) => row.addEventListener('click', () => row.classList.toggle('done')));
         $('editRecipeBtn').addEventListener('click', () => { closeModal('detailModal'); openEditRecipeForm(r); });
@@ -1464,12 +1469,82 @@
         }
       });
 
-      // Shopping List
+      // Shopping List (with deduplication)
+      function normalizeShopKey(text) {
+        return String(text || '')
+          .toLowerCase()
+          .replace(/[—–−-].*$/, '')
+          .replace(/[,(].*$/, '')
+          .replace(/[^a-zа-яё0-9\s]/gi, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function addIngredientsToShopping(items, source = '') {
+        const seenInBatch = new Set();
+        const changedItems = [];
+        let addedCount = 0;
+        let restoredCount = 0;
+        let skippedCount = 0;
+
+        for (const rawText of items) {
+          const text = String(rawText || '').trim();
+          if (!text) continue;
+          const key = normalizeShopKey(text) || text.toLowerCase();
+          if (seenInBatch.has(key)) {
+            skippedCount++;
+            continue;
+          }
+          seenInBatch.add(key);
+
+          const existing = shopping.find((x) => (normalizeShopKey(x.text) || x.text.toLowerCase()) === key);
+          if (existing) {
+            if (existing.done) {
+              existing.done = false;
+              if (source && !existing.source) existing.source = source;
+              shopping = [existing, ...shopping.filter((x) => x.id !== existing.id)];
+              changedItems.push(existing);
+              restoredCount++;
+            } else {
+              if (source && existing.source && existing.source !== source && !existing.source.includes(source)) {
+                existing.source = `${existing.source}, ${source}`;
+                changedItems.push(existing);
+              }
+              skippedCount++;
+            }
+            continue;
+          }
+
+          const item = {
+            id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            text,
+            source,
+            done: false
+          };
+          shopping.unshift(item);
+          changedItems.push(item);
+          addedCount++;
+        }
+
+        if (changedItems.length) {
+          saveJSON(shopKey(), shopping);
+          updateShopBadge();
+        }
+        return { addedCount, restoredCount, skippedCount, changedItems };
+      }
+
       function addToShopping(text, source = '') {
-        const item = { id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), text, source, done: false };
-        shopping.unshift(item);
-        saveJSON(shopKey(), shopping); updateShopBadge(); showToast(`Добавлено: ${text}`);
-        if (currentUser) apiFetch('/shopping', { method: 'POST', body: JSON.stringify(item) }).catch(() => {});
+        const res = addIngredientsToShopping([text], source);
+        if (res.addedCount) {
+          showToast(`Добавлено: ${text}`);
+        } else if (res.restoredCount) {
+          showToast(`Возвращено в список: ${text}`);
+        } else {
+          showToast(`Уже есть в списке: ${text}`);
+        }
+        if (currentUser && res.changedItems.length) {
+          apiFetch('/shopping/bulk', { method: 'POST', body: JSON.stringify({ items: res.changedItems }) }).catch(() => {});
+        }
       }
       function updateShopBadge() {
         const count = shopping.filter((x) => !x.done).length;
