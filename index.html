@@ -533,6 +533,26 @@
     .detail-meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
     .pill-info { font-size: 12px; padding: 6px 12px; border-radius: 999px; background: var(--surface-muted); color: var(--text-secondary); font-weight: 600; }
     .detail-block-title { display: flex; align-items: center; justify-content: space-between; font-size: 17px; font-weight: 700; margin: 18px 0 10px; }
+    .kbju-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .kbju-card { background: var(--surface-muted); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 6px; text-align: center; }
+    .kbju-val { font-size: 15px; font-weight: 800; color: var(--text); line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .kbju-label { font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-top: 2px; }
+    .form-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .drafts-section { margin-top: 24px; }
+    .draft-add-box {
+      background: var(--surface); border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg); padding: 14px; box-shadow: var(--shadow-card);
+      margin-bottom: 12px;
+    }
+    .draft-card {
+      background: var(--surface); border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md); padding: 12px 14px; box-shadow: var(--shadow-card);
+      margin-bottom: 10px;
+    }
+    .draft-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .draft-note { font-size: 13px; color: var(--text-secondary); line-height: 1.4; white-space: pre-wrap; margin-bottom: 6px; }
+    .draft-link { display: inline-block; font-size: 12px; color: var(--accent); font-weight: 600; text-decoration: none; margin-bottom: 8px; word-break: break-all; }
+    .draft-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .ing-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-muted); margin-bottom: 8px; }
     .ing-text { flex: 1; font-size: 14px; }
     .ing-add-btn { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; }
@@ -636,6 +656,34 @@
             <span style="font-size: 13px; color: var(--text-secondary);" id="recipesCountText">0 рецептов</span>
           </div>
           <div class="recipes-grid" id="recipesGrid"></div>
+        </section>
+
+        <section class="drafts-section" id="draftsSection">
+          <div class="section-header">
+            <h2 class="section-title">Идеи на будущее</h2>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 13px; color: var(--text-secondary);" id="draftsCountText">0 черновиков</span>
+              <button type="button" class="section-action" id="toggleDraftFormBtn">＋ Идея</button>
+            </div>
+          </div>
+
+          <form class="draft-add-box hidden" id="draftAddForm">
+            <div class="form-group" style="margin-bottom: 8px;">
+              <input type="text" id="draftTitleInput" class="input-field" required placeholder="Название идеи (например, Рамен с уткой)" />
+            </div>
+            <div class="form-group" style="margin-bottom: 8px;">
+              <input type="url" id="draftUrlInput" class="input-field" placeholder="Ссылка (необязательно, https://...)" />
+            </div>
+            <div class="form-group" style="margin-bottom: 10px;">
+              <textarea id="draftNoteInput" class="input-field" rows="2" style="height: auto; padding: 10px 14px; resize: vertical;" placeholder="Заметка, ингредиенты или комментарий..."></textarea>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button type="submit" class="btn-primary" style="flex: 1; height: 38px; font-size: 14px;">Сохранить идею</button>
+              <button type="button" class="btn-secondary" id="cancelDraftBtn" style="height: 38px;">Отмена</button>
+            </div>
+          </form>
+
+          <div id="draftsList"></div>
         </section>
       </div>
     </main>
@@ -771,6 +819,15 @@
         <button type="button" class="btn-secondary" id="resetAppearanceBtn" style="width: 100%; margin-top: 12px; height: 36px;">Сбросить оформление</button>
       </div>
 
+      <div class="settings-box">
+        <div class="settings-box-title">Резервная копия (JSON)</div>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn-secondary" id="exportJsonBtn" style="flex: 1;">⬇ Экспорт</button>
+          <button type="button" class="btn-secondary" id="importJsonBtn" style="flex: 1;">⬆ Импорт</button>
+        </div>
+        <input type="file" id="importJsonFile" accept="application/json,.json" class="hidden" />
+      </div>
+
       <div style="display: flex; flex-direction: column; gap: 10px;">
         <button class="btn-secondary" id="manualSyncBtn" style="width: 100%;">↻ Синхронизировать сейчас</button>
         <button class="btn-danger" id="logoutBtn" style="width: 100%;">Выйти из аккаунта</button>
@@ -820,6 +877,17 @@
             <option value="Средне" selected>Средне</option>
             <option value="Сложно">Сложно</option>
           </select>
+        </div>
+        <div class="form-group">
+          <div class="form-label" style="display:flex; justify-content:space-between; align-items:center;">
+            <span>КБЖУ (на 100 г или порцию, необязательно)</span>
+          </div>
+          <div class="form-row-4">
+            <input id="rKcal" type="number" min="0" step="any" class="input-field" placeholder="Ккал" style="padding: 0 8px; text-align: center; font-size: 14px;" />
+            <input id="rProtein" type="number" min="0" step="any" class="input-field" placeholder="Белки, г" style="padding: 0 8px; text-align: center; font-size: 14px;" />
+            <input id="rFat" type="number" min="0" step="any" class="input-field" placeholder="Жиры, г" style="padding: 0 8px; text-align: center; font-size: 14px;" />
+            <input id="rCarbs" type="number" min="0" step="any" class="input-field" placeholder="Угл., г" style="padding: 0 8px; text-align: center; font-size: 14px;" />
+          </div>
         </div>
         <div class="form-group">
           <label class="form-label" for="rPhotoFile">Фото (из галереи или ссылка)</label>
@@ -893,6 +961,8 @@
       let categories = [];
       let recipes = [];
       let shopping = [];
+      let drafts = [];
+      let activeDraftId = null;
       let activeCategory = 'all';
       let searchQuery = '';
       let selectedEmoji = EMOJI_CHOICES[0];
@@ -931,6 +1001,30 @@
         saveDeletedIds(set);
       }
       function appearanceKey() { return currentUser ? 'rb_appearance_' + currentUser.id : APPEARANCE_KEY; }
+      function nutritionKey() { return currentUser ? 'rb_nutrition_' + currentUser.id : 'rb_nutrition_guest'; }
+      function draftsKey() { return currentUser ? 'rb_drafts_' + currentUser.id : 'rb_drafts_guest'; }
+
+      function getRecipeNutrition(r) {
+        if (!r) return null;
+        if (r.nutrition && typeof r.nutrition === 'object') {
+          const n = r.nutrition;
+          if (n.kcal != null || n.protein != null || n.fat != null || n.carbs != null) return n;
+        }
+        if (r.kcal != null || r.protein != null || r.fat != null || r.carbs != null) {
+          return { kcal: r.kcal ?? null, protein: r.protein ?? null, fat: r.fat ?? null, carbs: r.carbs ?? null };
+        }
+        const map = loadJSON(nutritionKey(), {});
+        const local = map && map[String(r.id)];
+        if (local && (local.kcal != null || local.protein != null || local.fat != null || local.carbs != null)) return local;
+        return null;
+      }
+
+      function saveLocalNutrition(recipeId, nutrition) {
+        const map = loadJSON(nutritionKey(), {});
+        if (nutrition) map[String(recipeId)] = nutrition;
+        else delete map[String(recipeId)];
+        saveJSON(nutritionKey(), map);
+      }
 
       function loadJSON(key, fallback) {
         try {
@@ -1028,6 +1122,8 @@
         categories = [];
         recipes = [];
         shopping = [];
+        drafts = [];
+        activeDraftId = null;
         $('appShell').classList.add('hidden');
         $('tabBar').classList.add('hidden');
         $('authScreen').classList.remove('hidden');
@@ -1041,6 +1137,7 @@
         $('profileName').textContent = user.display_name || user.email.split('@')[0];
         $('profileEmail').textContent = user.email;
         shopping = loadJSON(shopKey(), []);
+        drafts = loadJSON(draftsKey(), []);
         applyAppearance(loadJSON(appearanceKey(), appearance));
         updateShopBadge();
         syncFromCloud();
@@ -1159,6 +1256,167 @@
         await syncFromCloud();
         closeModal('profileModal');
         showToast('Синхронизировано');
+      });
+
+      // Export / Import JSON backup
+      $('exportJsonBtn').addEventListener('click', () => {
+        const payload = {
+          app: 'Книга рецептов',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          categories,
+          recipes: recipes.map((r) => {
+            const n = getRecipeNutrition(r);
+            return n ? { ...r, nutrition: n } : r;
+          }),
+          shopping,
+          drafts
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `recipes-backup-${dateStr}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`Экспортировано: ${recipes.length} ${recipeCountWord(recipes.length)}`);
+      });
+
+      $('importJsonBtn').addEventListener('click', () => {
+        $('importJsonFile').value = '';
+        $('importJsonFile').click();
+      });
+
+      $('importJsonFile').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          if (!data || typeof data !== 'object' || !Array.isArray(data.recipes)) {
+            throw new Error('Неверный формат файла JSON');
+          }
+
+          const existingCatIds = new Set(categories.map((c) => String(c.id)));
+          const existingCatNames = new Set(categories.map((c) => String(c.name || '').trim().toLowerCase()));
+          const catIdMap = {};
+          let catsAdded = 0;
+
+          if (Array.isArray(data.categories)) {
+            for (const c of data.categories) {
+              const name = String(c?.name || '').trim();
+              if (!name) continue;
+              const nameKey = name.toLowerCase();
+              const matchById = c.id && existingCatIds.has(String(c.id));
+              const matchByName = categories.find((x) => String(x.name || '').trim().toLowerCase() === nameKey);
+              if (matchById) {
+                catIdMap[String(c.id)] = String(c.id);
+                continue;
+              }
+              if (matchByName) {
+                if (c.id) catIdMap[String(c.id)] = String(matchByName.id);
+                continue;
+              }
+              const newCat = {
+                id: c.id && !existingCatIds.has(String(c.id)) ? String(c.id) : ('cat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5)),
+                name,
+                emoji: c.emoji || '🍽',
+                system: false
+              };
+              await apiFetch('/categories', { method: 'POST', body: JSON.stringify(newCat) });
+              categories.push(newCat);
+              existingCatIds.add(newCat.id);
+              existingCatNames.add(nameKey);
+              if (c.id) catIdMap[String(c.id)] = newCat.id;
+              catsAdded++;
+            }
+          }
+
+          const existingRecipeIds = new Set(recipes.map((r) => String(r.id)));
+          const existingRecipeTitles = new Set(recipes.map((r) => String(r.title || '').trim().toLowerCase()));
+          let recipesAdded = 0;
+          let recipesSkipped = 0;
+
+          for (const r of data.recipes) {
+            const title = String(r?.title || '').trim();
+            const ingredients = Array.isArray(r?.ingredients) ? r.ingredients.map((x) => String(x).trim()).filter(Boolean) : [];
+            const steps = Array.isArray(r?.steps) ? r.steps.map((x) => String(x).trim()).filter(Boolean) : [];
+            if (!title || !ingredients.length || !steps.length) {
+              recipesSkipped++;
+              continue;
+            }
+            const titleKey = title.toLowerCase();
+            if ((r.id && existingRecipeIds.has(String(r.id))) || existingRecipeTitles.has(titleKey)) {
+              recipesSkipped++;
+              continue;
+            }
+            const mappedCat = r.category ? (catIdMap[String(r.category)] || String(r.category)) : 'main';
+            const newRecipe = {
+              id: r.id && !existingRecipeIds.has(String(r.id)) ? String(r.id) : ('r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5)),
+              title,
+              category: existingCatIds.has(mappedCat) ? mappedCat : (categories[0]?.id || 'main'),
+              time: String(r.time || '30 мин'),
+              difficulty: String(r.difficulty || 'Средне'),
+              photo: String(r.photo || makeSvgFood('#b9d9be', '#eef2ec', '🍽️')),
+              ingredients,
+              steps,
+              nutrition: (r.nutrition && typeof r.nutrition === 'object') ? r.nutrition : null
+            };
+            await apiFetch('/recipes', { method: 'POST', body: JSON.stringify(newRecipe) });
+            if (newRecipe.nutrition) saveLocalNutrition(newRecipe.id, newRecipe.nutrition);
+            existingRecipeIds.add(newRecipe.id);
+            existingRecipeTitles.add(titleKey);
+            recipesAdded++;
+          }
+
+          let shopAdded = 0;
+          if (Array.isArray(data.shopping) && data.shopping.length) {
+            const shopItems = data.shopping.map((x) => (typeof x === 'string' ? x : x?.text)).filter(Boolean);
+            if (shopItems.length) {
+              const res = addIngredientsToShopping(shopItems, 'импорт');
+              shopAdded = res.addedCount;
+              if (currentUser && res.changedItems.length) {
+                await apiFetch('/shopping/bulk', { method: 'POST', body: JSON.stringify({ items: res.changedItems }) }).catch(() => {});
+              }
+            }
+          }
+
+          let draftsAdded = 0;
+          if (Array.isArray(data.drafts) && data.drafts.length) {
+            const existingDraftTitles = new Set(drafts.map((d) => String(d.title || '').trim().toLowerCase()));
+            for (const d of data.drafts) {
+              const dTitle = String(d?.title || '').trim();
+              if (!dTitle || existingDraftTitles.has(dTitle.toLowerCase())) continue;
+              drafts.unshift({
+                id: 'd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                title: dTitle,
+                url: String(d?.url || '').trim(),
+                note: String(d?.note || '').trim(),
+                createdAt: d?.createdAt || new Date().toISOString()
+              });
+              existingDraftTitles.add(dTitle.toLowerCase());
+              draftsAdded++;
+            }
+            if (draftsAdded) saveJSON(draftsKey(), drafts);
+          }
+
+          await syncFromCloud();
+          closeModal('profileModal');
+          const parts = [];
+          if (recipesAdded) parts.push(`рецептов: +${recipesAdded}`);
+          if (catsAdded) parts.push(`категорий: +${catsAdded}`);
+          if (shopAdded) parts.push(`покупок: +${shopAdded}`);
+          if (draftsAdded) parts.push(`идей: +${draftsAdded}`);
+          if (recipesSkipped) parts.push(`пропущено дублей: ${recipesSkipped}`);
+          showToast(parts.length ? parts.join(' • ') : 'Новых данных не найдено');
+        } catch (err) {
+          showToast('Ошибка импорта: ' + err.message);
+        } finally {
+          e.target.value = '';
+        }
       });
       $('logoutBtn').addEventListener('click', async () => {
         try { await apiFetch('/auth/logout', { method: 'POST' }); } catch {}
@@ -1345,7 +1603,107 @@
         grid.querySelectorAll('[data-recipe-id]').forEach((c) => c.addEventListener('click', () => openRecipeDetail(c.dataset.recipeId)));
       }
 
-      function renderAll() { renderFeatured(); renderCategories(); renderRecipes(); }
+      function isSafeUrl(u) {
+        try {
+          const parsed = new URL(u);
+          return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+        } catch { return false; }
+      }
+
+      function renderDrafts() {
+        const sec = $('draftsSection');
+        if (!sec) return;
+        const filtered = searchQuery
+          ? drafts.filter((d) =>
+              String(d.title || '').toLowerCase().includes(searchQuery) ||
+              String(d.note || '').toLowerCase().includes(searchQuery)
+            )
+          : drafts;
+        $('draftsCountText').textContent = `${filtered.length} ${filtered.length === 1 ? 'идея' : (filtered.length >= 2 && filtered.length <= 4 ? 'идеи' : 'идей')}`;
+
+        const list = $('draftsList');
+        if (filtered.length === 0) {
+          list.innerHTML = `<div class="empty-state" style="padding: 22px 16px;"><div class="empty-title" style="font-size: 14px;">Пока нет сохранённых идей</div><div class="empty-sub" style="margin-bottom: 0;">Сохраняйте ссылки и заметки о блюдах, чтобы потом превратить их в рецепт</div></div>`;
+          return;
+        }
+
+        list.innerHTML = filtered.map((d) => {
+          const linkHtml = d.url && isSafeUrl(d.url)
+            ? `<a class="draft-link" href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(d.url)}</a>`
+            : '';
+          const noteHtml = d.note ? `<div class="draft-note">${esc(d.note)}</div>` : '';
+          return `
+            <div class="draft-card" data-draft-id="${esc(d.id)}">
+              <div class="draft-title">${esc(d.title)}</div>
+              ${noteHtml}
+              ${linkHtml}
+              <div class="draft-actions">
+                <button type="button" class="btn-secondary" style="height: 32px; font-size: 12px;" data-convert-draft="${esc(d.id)}">✨ В рецепт</button>
+                <button type="button" class="btn-danger" style="height: 32px; font-size: 12px;" data-del-draft="${esc(d.id)}">Удалить</button>
+              </div>
+            </div>`;
+        }).join('');
+
+        list.querySelectorAll('[data-convert-draft]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const d = drafts.find((x) => x.id === btn.dataset.convertDraft);
+            if (!d) return;
+            resetAddRecipeForm();
+            activeDraftId = d.id;
+            $('rTitle').value = d.title;
+            if (d.url && isSafeUrl(d.url)) {
+              $('rPhotoUrl').value = d.url;
+            }
+            if (d.note) {
+              const lines = d.note.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+              if (lines.length) {
+                $('stepFieldsList').innerHTML = '';
+                lines.forEach((line) => addDynamicRow('stepFieldsList', 'Шаг приготовления...', line));
+              }
+            }
+            openModal('addRecipeModal');
+          });
+        });
+
+        list.querySelectorAll('[data-del-draft]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            drafts = drafts.filter((x) => x.id !== btn.dataset.delDraft);
+            saveJSON(draftsKey(), drafts);
+            renderDrafts();
+            showToast('Идея удалена');
+          });
+        });
+      }
+
+      $('toggleDraftFormBtn').addEventListener('click', () => {
+        $('draftAddForm').classList.toggle('hidden');
+        if (!$('draftAddForm').classList.contains('hidden')) $('draftTitleInput').focus();
+      });
+      $('cancelDraftBtn').addEventListener('click', () => {
+        $('draftAddForm').reset();
+        $('draftAddForm').classList.add('hidden');
+      });
+      $('draftAddForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = $('draftTitleInput').value.trim();
+        if (!title) return;
+        const url = $('draftUrlInput').value.trim();
+        const note = $('draftNoteInput').value.trim();
+        drafts.unshift({
+          id: 'd_' + Date.now(),
+          title,
+          url,
+          note,
+          createdAt: new Date().toISOString()
+        });
+        saveJSON(draftsKey(), drafts);
+        $('draftAddForm').reset();
+        $('draftAddForm').classList.add('hidden');
+        renderDrafts();
+        showToast('Идея сохранена');
+      });
+
+      function renderAll() { renderFeatured(); renderCategories(); renderRecipes(); renderDrafts(); }
 
       function openRecipeDetail(id) {
         const r = recipes.find((x) => x.id === id);
@@ -1360,6 +1718,17 @@
             <span class="pill-info">⏱ ${esc(r.time || '—')}</span>
             <span class="pill-info">📊 ${esc(r.difficulty || 'Средне')}</span>
           </div>
+          ${(() => {
+            const n = getRecipeNutrition(r);
+            if (!n) return '';
+            const fmt = (v) => (v !== null && v !== undefined && v !== '') ? esc(String(v)) : '—';
+            return `<div class="kbju-grid">
+              <div class="kbju-card"><div class="kbju-val">${fmt(n.kcal)}</div><div class="kbju-label">ккал</div></div>
+              <div class="kbju-card"><div class="kbju-val">${fmt(n.protein)}${n.protein !== null && n.protein !== '' ? ' г' : ''}</div><div class="kbju-label">белки</div></div>
+              <div class="kbju-card"><div class="kbju-val">${fmt(n.fat)}${n.fat !== null && n.fat !== '' ? ' г' : ''}</div><div class="kbju-label">жиры</div></div>
+              <div class="kbju-card"><div class="kbju-val">${fmt(n.carbs)}${n.carbs !== null && n.carbs !== '' ? ' г' : ''}</div><div class="kbju-label">углеводы</div></div>
+            </div>`;
+          })()}
           <div class="detail-block-title"><span>Продукты</span><button class="btn-secondary" id="addAllIngBtn" style="height:34px;font-size:12px;">＋ Все в покупки</button></div>
           <div>${ingHtml}</div>
           <div class="detail-block-title"><span>Приготовление</span></div>
@@ -1426,6 +1795,11 @@
         $('rCategory').value = r.category;
         $('rTime').value = r.time || '';
         $('rDifficulty').value = r.difficulty || 'Средне';
+        const nutr = getRecipeNutrition(r);
+        $('rKcal').value = nutr && nutr.kcal != null ? nutr.kcal : '';
+        $('rProtein').value = nutr && nutr.protein != null ? nutr.protein : '';
+        $('rFat').value = nutr && nutr.fat != null ? nutr.fat : '';
+        $('rCarbs').value = nutr && nutr.carbs != null ? nutr.carbs : '';
         $('rPhotoFile').value = '';
         uploadedPhotoData = r.photo && r.photo.startsWith('data:') ? r.photo : '';
         $('rPhotoUrl').value = r.photo && !r.photo.startsWith('data:') ? r.photo : '';
@@ -1484,22 +1858,45 @@
         const steps = Array.from($('stepFieldsList').querySelectorAll('input')).map((i) => i.value.trim()).filter(Boolean);
         if (!title || !ingredients.length || !steps.length) { showToast('Заполните название, продукты и шаги'); return; }
 
+        const parseNum = (id) => {
+          const v = $(id).value.trim();
+          if (v === '') return null;
+          const n = Number(v);
+          return Number.isFinite(n) && n >= 0 ? n : null;
+        };
+        const nutritionObj = {
+          kcal: parseNum('rKcal'),
+          protein: parseNum('rProtein'),
+          fat: parseNum('rFat'),
+          carbs: parseNum('rCarbs')
+        };
+        const hasNutrition = nutritionObj.kcal !== null || nutritionObj.protein !== null || nutritionObj.fat !== null || nutritionObj.carbs !== null;
+        const nutrition = hasNutrition ? nutritionObj : null;
+
         try {
           if (editingRecipeId) {
             await apiFetch('/recipes/' + encodeURIComponent(editingRecipeId), {
               method: 'PUT',
-              body: JSON.stringify({ title, category, time, difficulty, photo, ingredients, steps })
+              body: JSON.stringify({ title, category, time, difficulty, photo, ingredients, steps, nutrition })
             });
+            saveLocalNutrition(editingRecipeId, nutrition);
             const idToOpen = editingRecipeId;
             closeModal('addRecipeModal');
             await syncFromCloud();
             openRecipeDetail(idToOpen);
             showToast('Рецепт обновлён');
           } else {
+            const newId = 'r_' + Date.now();
             await apiFetch('/recipes', {
               method: 'POST',
-              body: JSON.stringify({ id: 'r_' + Date.now(), title, category, time, difficulty, photo, ingredients, steps })
+              body: JSON.stringify({ id: newId, title, category, time, difficulty, photo, ingredients, steps, nutrition })
             });
+            saveLocalNutrition(newId, nutrition);
+            if (activeDraftId) {
+              drafts = drafts.filter((x) => x.id !== activeDraftId);
+              saveJSON(draftsKey(), drafts);
+              activeDraftId = null;
+            }
             closeModal('addRecipeModal');
             await syncFromCloud();
             showToast('Рецепт добавлен');
