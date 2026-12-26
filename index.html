@@ -1157,14 +1157,36 @@
         return 'рецептов';
       }
 
+      let featuredOffset = 0;
+
+      function getDailyRecipeIndex(count) {
+        if (count <= 0) return 0;
+        const now = new Date();
+        const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const seed = currentUser ? `${dateKey}:${currentUser.id}` : dateKey;
+        let hash = 2166136261;
+        for (let i = 0; i < seed.length; i++) {
+          hash ^= seed.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+        const baseIdx = Math.abs(hash) % count;
+        return (baseIdx + featuredOffset) % count;
+      }
+
       function renderFeatured() {
         const sec = $('featuredSection');
         if (recipes.length === 0 || searchQuery || activeCategory !== 'all') { sec.classList.add('hidden'); return; }
         sec.classList.remove('hidden');
-        const feat = recipes[0];
+        const feat = recipes[getDailyRecipeIndex(recipes.length)];
         const imgSrc = feat.photo || makeSvgFood('#b9d9be', '#eef2ec', '🥗');
+        const shuffleBtn = recipes.length > 1
+          ? `<button type="button" class="section-action" id="shuffleFeaturedBtn" title="Показать другой рецепт">↻ Другой</button>`
+          : '';
         sec.innerHTML = `
-          <div class="section-header"><h2 class="section-title">Рецепт дня</h2></div>
+          <div class="section-header">
+            <h2 class="section-title">Рецепт дня</h2>
+            ${shuffleBtn}
+          </div>
           <div class="featured-card" data-recipe-id="${esc(feat.id)}">
             <div class="featured-info">
               <span class="featured-badge">Рецепт дня</span>
@@ -1175,6 +1197,13 @@
             <div class="featured-img-wrap"><img class="featured-img" src="${esc(imgSrc)}" alt="${esc(feat.title)}" /></div>
           </div>`;
         sec.querySelector('[data-recipe-id]').addEventListener('click', () => openRecipeDetail(feat.id));
+        const sBtn = $('shuffleFeaturedBtn');
+        if (sBtn) {
+          sBtn.addEventListener('click', () => {
+            featuredOffset = (featuredOffset + 1) % recipes.length;
+            renderFeatured();
+          });
+        }
       }
 
       function renderCategories() {
