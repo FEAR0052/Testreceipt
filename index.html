@@ -73,30 +73,94 @@
       --shadow-bar: 0 16px 40px rgba(0, 0, 0, 0.52);
     }
 
-    /* Palette: Warm Linen & Terracotta */
-    [data-palette="terracotta"] {
-      --bg: #f6efe9;
-      --bg-grad-1: rgba(235, 198, 174, 0.55);
-      --bg-grad-2: rgba(244, 224, 196, 0.55);
-      --bg-grad-3: rgba(226, 194, 178, 0.40);
-      --accent: #b5654d;
-      --accent-dark: #8f4b37;
-      --accent-soft: rgba(181, 101, 77, 0.14);
+    /* Palette 1: Pure White ("Чистый Белый") */
+    [data-palette="white"] {
+      --bg: #f6f7f9;
+      --bg-grad-1: rgba(255, 255, 255, 0.90);
+      --bg-grad-2: rgba(235, 238, 242, 0.72);
+      --bg-grad-3: rgba(245, 246, 248, 0.85);
+      --surface-rgb: 255, 255, 255;
+      --surface-muted-rgb: 243, 245, 247;
+      --glass-bar-rgb: 255, 255, 255;
+      --text: #1a1d21;
+      --text-secondary: #68707a;
+      --accent: #2c3138;
+      --accent-dark: #16191d;
+      --accent-soft: rgba(44, 49, 56, 0.10);
+      --glass-border: rgba(255, 255, 255, 0.95);
+      --border-subtle: rgba(26, 29, 33, 0.08);
     }
-    [data-theme="dark"][data-palette="terracotta"] {
-      --bg: #171210;
-      --bg-grad-1: rgba(112, 64, 48, 0.38);
-      --bg-grad-2: rgba(96, 72, 48, 0.28);
-      --bg-grad-3: rgba(68, 44, 36, 0.42);
-      --surface-rgb: 38, 30, 27;
-      --surface-muted-rgb: 48, 38, 34;
-      --glass-bar-rgb: 34, 27, 24;
-      --accent: #df9078;
-      --accent-dark: #c4745c;
-      --accent-soft: rgba(223, 144, 120, 0.20);
+    [data-theme="dark"][data-palette="white"] {
+      --bg: #121417;
+      --bg-grad-1: rgba(58, 64, 72, 0.35);
+      --bg-grad-2: rgba(38, 42, 48, 0.40);
+      --bg-grad-3: rgba(28, 31, 36, 0.45);
+      --surface-rgb: 30, 33, 38;
+      --surface-muted-rgb: 40, 44, 50;
+      --glass-bar-rgb: 26, 29, 34;
+      --accent: #e6e9ed;
+      --accent-dark: #c5cbd3;
+      --accent-soft: rgba(230, 233, 237, 0.16);
     }
 
-    /* Palette: Nordic Mist / Slate */
+    /* Palette 2: Warm Honey ("Тёплый Мёд") */
+    [data-palette="honey"] {
+      --bg: #f8f1e4;
+      --bg-grad-1: rgba(244, 214, 158, 0.55);
+      --bg-grad-2: rgba(246, 228, 194, 0.55);
+      --bg-grad-3: rgba(236, 206, 162, 0.40);
+      --accent: #c4842d;
+      --accent-dark: #9e651c;
+      --accent-soft: rgba(196, 132, 45, 0.16);
+    }
+    [data-theme="dark"][data-palette="honey"] {
+      --bg: #19140d;
+      --bg-grad-1: rgba(118, 82, 34, 0.38);
+      --bg-grad-2: rgba(94, 68, 36, 0.28);
+      --bg-grad-3: rgba(68, 48, 22, 0.42);
+      --surface-rgb: 40, 33, 24;
+      --surface-muted-rgb: 50, 41, 30;
+      --glass-bar-rgb: 35, 29, 21;
+      --accent: #e9b15c;
+      --accent-dark: #cc9440;
+      --accent-soft: rgba(233, 177, 92, 0.20);
+    }
+
+    /* Palette 3: Midnight Indigo ("Полуночный Индиго") */
+    [data-palette="indigo"] {
+      --bg: #0f141c;
+      --bg-grad-1: rgba(34, 62, 88, 0.55);
+      --bg-grad-2: rgba(22, 74, 72, 0.42);
+      --bg-grad-3: rgba(20, 32, 52, 0.55);
+      --surface-rgb: 22, 30, 42;
+      --surface-muted-rgb: 30, 40, 56;
+      --glass-bar-rgb: 18, 25, 36;
+      --surface-strong: rgba(18, 24, 34, 0.94);
+      --glass-border: rgba(80, 227, 194, 0.24);
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --text: #eef3f8;
+      --text-secondary: #92a4b8;
+      --accent: #50e3c2;
+      --accent-dark: #2ec2a2;
+      --accent-soft: rgba(80, 227, 194, 0.16);
+      --pill-bg: rgba(255, 255, 255, 0.10);
+      --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.38);
+      --shadow-bar: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+    [data-theme="dark"][data-palette="indigo"] {
+      --bg: #0b0f16;
+      --bg-grad-1: rgba(30, 56, 80, 0.55);
+      --bg-grad-2: rgba(18, 66, 66, 0.42);
+      --bg-grad-3: rgba(16, 26, 44, 0.55);
+      --surface-rgb: 18, 25, 36;
+      --surface-muted-rgb: 26, 35, 50;
+      --glass-bar-rgb: 15, 21, 30;
+      --accent: #50e3c2;
+      --accent-dark: #2ec2a2;
+      --accent-soft: rgba(80, 227, 194, 0.18);
+    }
+
+    /* Palette 4: Nordic Slate ("Скандинавский Сланец") */
     [data-palette="slate"] {
       --bg: #edf1f5;
       --bg-grad-1: rgba(184, 206, 226, 0.55);
@@ -119,27 +183,73 @@
       --accent-soft: rgba(130, 177, 214, 0.20);
     }
 
-    /* Palette: Olive & Honey */
-    [data-palette="olive"] {
-      --bg: #f2f1e8;
-      --bg-grad-1: rgba(212, 216, 176, 0.55);
-      --bg-grad-2: rgba(242, 224, 178, 0.50);
-      --bg-grad-3: rgba(206, 214, 184, 0.42);
-      --accent: #6c7a38;
-      --accent-dark: #525e28;
-      --accent-soft: rgba(108, 122, 56, 0.14);
+    /* Palette 5: Berry Cream ("Ягодный Крем") */
+    [data-palette="berry"] {
+      --bg: #fdf8f4;
+      --bg-grad-1: rgba(245, 213, 216, 0.62);
+      --bg-grad-2: rgba(212, 229, 214, 0.45);
+      --bg-grad-3: rgba(248, 228, 224, 0.52);
+      --accent: #c96f7b;
+      --accent-dark: #a6525d;
+      --accent-soft: rgba(201, 111, 123, 0.15);
     }
-    [data-theme="dark"][data-palette="olive"] {
-      --bg: #14150f;
-      --bg-grad-1: rgba(78, 86, 44, 0.38);
-      --bg-grad-2: rgba(98, 82, 38, 0.26);
-      --bg-grad-3: rgba(52, 58, 30, 0.42);
-      --surface-rgb: 34, 36, 26;
-      --surface-muted-rgb: 44, 47, 34;
-      --glass-bar-rgb: 30, 32, 23;
-      --accent: #b8c96b;
-      --accent-dark: #9cae50;
-      --accent-soft: rgba(184, 201, 107, 0.20);
+    [data-theme="dark"][data-palette="berry"] {
+      --bg: #181214;
+      --bg-grad-1: rgba(112, 54, 66, 0.38);
+      --bg-grad-2: rgba(58, 78, 64, 0.26);
+      --bg-grad-3: rgba(68, 38, 46, 0.42);
+      --surface-rgb: 38, 29, 32;
+      --surface-muted-rgb: 48, 37, 41;
+      --glass-bar-rgb: 34, 26, 29;
+      --accent: #ea9aa5;
+      --accent-dark: #cf7d88;
+      --accent-soft: rgba(234, 154, 165, 0.20);
+    }
+
+    /* Palette 6: Kyoto Matcha ("Киото Матча") */
+    [data-palette="matcha"] {
+      --bg: #eef2e6;
+      --bg-grad-1: rgba(186, 206, 160, 0.55);
+      --bg-grad-2: rgba(226, 232, 206, 0.52);
+      --bg-grad-3: rgba(196, 214, 178, 0.45);
+      --accent: #567346;
+      --accent-dark: #3f5732;
+      --accent-soft: rgba(86, 115, 70, 0.15);
+    }
+    [data-theme="dark"][data-palette="matcha"] {
+      --bg: #121610;
+      --bg-grad-1: rgba(58, 78, 46, 0.42);
+      --bg-grad-2: rgba(74, 86, 56, 0.28);
+      --bg-grad-3: rgba(38, 52, 32, 0.44);
+      --surface-rgb: 30, 35, 27;
+      --surface-muted-rgb: 39, 46, 35;
+      --glass-bar-rgb: 26, 31, 24;
+      --accent: #9ec087;
+      --accent-dark: #7fa169;
+      --accent-soft: rgba(158, 192, 135, 0.20);
+    }
+
+    /* Palette 7: Sea Breeze ("Морской Бриз") */
+    [data-palette="breeze"] {
+      --bg: #eaf4f4;
+      --bg-grad-1: rgba(176, 220, 222, 0.55);
+      --bg-grad-2: rgba(214, 236, 232, 0.52);
+      --bg-grad-3: rgba(188, 224, 228, 0.45);
+      --accent: #3d7f84;
+      --accent-dark: #2c6266;
+      --accent-soft: rgba(61, 127, 132, 0.14);
+    }
+    [data-theme="dark"][data-palette="breeze"] {
+      --bg: #0f1617;
+      --bg-grad-1: rgba(40, 86, 90, 0.42);
+      --bg-grad-2: rgba(52, 78, 80, 0.30);
+      --bg-grad-3: rgba(26, 54, 58, 0.44);
+      --surface-rgb: 24, 34, 36;
+      --surface-muted-rgb: 33, 45, 48;
+      --glass-bar-rgb: 21, 30, 32;
+      --accent: #78c4c9;
+      --accent-dark: #5aa6ab;
+      --accent-soft: rgba(120, 196, 201, 0.20);
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
@@ -558,21 +668,33 @@
       <div class="settings-box">
         <div class="settings-box-title">Цветовая палитра</div>
         <div class="palette-grid" id="paletteGrid">
-          <button type="button" class="palette-btn" data-palette-opt="sage">
-            <span class="palette-swatch" style="background: linear-gradient(135deg, #3d6b52, #b9d9be);"></span>
-            <span>Шалфей</span>
+          <button type="button" class="palette-btn" data-palette-opt="white">
+            <span class="palette-swatch" style="background: linear-gradient(135deg, #ffffff, #d7dce2);"></span>
+            <span>Чистый Белый</span>
           </button>
-          <button type="button" class="palette-btn" data-palette-opt="terracotta">
-            <span class="palette-swatch" style="background: linear-gradient(135deg, #b5654d, #ebc6ae);"></span>
-            <span>Терракота</span>
+          <button type="button" class="palette-btn" data-palette-opt="honey">
+            <span class="palette-swatch" style="background: linear-gradient(135deg, #c4842d, #f4d69e);"></span>
+            <span>Тёплый Мёд</span>
+          </button>
+          <button type="button" class="palette-btn" data-palette-opt="indigo">
+            <span class="palette-swatch" style="background: linear-gradient(135deg, #0f141c, #50e3c2);"></span>
+            <span>Полуночный Индиго</span>
           </button>
           <button type="button" class="palette-btn" data-palette-opt="slate">
             <span class="palette-swatch" style="background: linear-gradient(135deg, #476c8a, #b8cee2);"></span>
-            <span>Сланец</span>
+            <span>Скандинавский Сланец</span>
           </button>
-          <button type="button" class="palette-btn" data-palette-opt="olive">
-            <span class="palette-swatch" style="background: linear-gradient(135deg, #6c7a38, #d4d8b0);"></span>
-            <span>Олива</span>
+          <button type="button" class="palette-btn" data-palette-opt="berry">
+            <span class="palette-swatch" style="background: linear-gradient(135deg, #c96f7b, #f5d5d8);"></span>
+            <span>Ягодный Крем</span>
+          </button>
+          <button type="button" class="palette-btn" data-palette-opt="matcha">
+            <span class="palette-swatch" style="background: linear-gradient(135deg, #567346, #bacea0);"></span>
+            <span>Киото Матча</span>
+          </button>
+          <button type="button" class="palette-btn" data-palette-opt="breeze">
+            <span class="palette-swatch" style="background: linear-gradient(135deg, #3d7f84, #b0dcde);"></span>
+            <span>Морской Бриз</span>
           </button>
         </div>
       </div>
@@ -725,7 +847,7 @@
       const API_BASE = '/api';
       const THEME_KEY = 'rb_theme_v4';
       const APPEARANCE_KEY = 'rb_appearance_v1';
-      const DEFAULT_APPEARANCE = { palette: 'sage', cardAlpha: 58, barAlpha: 56, blur: 22, density: 'standard', previewShape: 'circle' };
+      const DEFAULT_APPEARANCE = { palette: 'white', cardAlpha: 58, barAlpha: 56, blur: 22, density: 'standard', previewShape: 'circle' };
       const EMOJI_CHOICES = ['🍲', '🍕', '🍣', '🍔', '🌮', '🥐', '🍜', '🥩', '🥦', '🍓', '☕', '🧁', '🥧', '🍱', '🥟'];
 
       const makeSvgFood = (c1, c2, emoji) =>
@@ -774,11 +896,7 @@
       function applyAppearance(cfg) {
         appearance = { ...DEFAULT_APPEARANCE, ...cfg };
         const root = document.documentElement;
-        if (appearance.palette === 'sage') {
-          root.removeAttribute('data-palette');
-        } else {
-          root.setAttribute('data-palette', appearance.palette);
-        }
+        root.setAttribute('data-palette', appearance.palette || 'white');
         root.setAttribute('data-density', appearance.density);
         root.setAttribute('data-preview-shape', appearance.previewShape);
         root.style.setProperty('--card-alpha', (appearance.cardAlpha / 100).toFixed(2));
