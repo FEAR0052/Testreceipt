@@ -553,6 +553,54 @@
     .draft-note { font-size: 13px; color: var(--text-secondary); line-height: 1.4; white-space: pre-wrap; margin-bottom: 6px; }
     .draft-link { display: inline-block; font-size: 12px; color: var(--accent); font-weight: 600; text-decoration: none; margin-bottom: 8px; word-break: break-all; }
     .draft-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+    /* Cooking Mode & Step Timers */
+    .cook-modal-sheet {
+      max-height: 96vh; min-height: 78vh; display: flex; flex-direction: column;
+    }
+    .cook-progress-wrap {
+      height: 6px; border-radius: 999px; background: var(--surface-muted);
+      overflow: hidden; margin-bottom: 14px; flex-shrink: 0;
+    }
+    .cook-progress-bar {
+      height: 100%; border-radius: 999px; background: var(--accent);
+      transition: width 0.25s ease;
+    }
+    .cook-body {
+      flex: 1; display: flex; flex-direction: column; justify-content: center;
+      padding: 10px 0 18px;
+    }
+    .cook-step-badge {
+      display: inline-flex; align-self: flex-start; font-size: 12px; font-weight: 700;
+      padding: 5px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+      margin-bottom: 14px;
+    }
+    .cook-step-text {
+      font-size: 20px; font-weight: 600; line-height: 1.45; letter-spacing: -0.01em;
+      margin-bottom: 20px;
+    }
+    .cook-timer-box {
+      background: var(--surface-muted); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 14px; text-align: center;
+      margin-bottom: 16px;
+    }
+    .cook-timer-display {
+      font-size: 36px; font-weight: 800; font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em; margin-bottom: 10px;
+    }
+    .cook-timer-display.done { color: var(--success); }
+    .cook-timer-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    .cook-nav {
+      display: flex; gap: 10px; padding-top: 12px;
+      border-top: 1px solid var(--border-subtle); flex-shrink: 0;
+    }
+    .step-timer-chip {
+      display: inline-flex; align-items: center; gap: 4px; margin-top: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .step-timer-chip.running { background: var(--accent); color: #fff; }
+    .step-timer-chip.done { background: var(--success); color: #fff; }
     .ing-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-muted); margin-bottom: 8px; }
     .ing-text { flex: 1; font-size: 14px; }
     .ing-add-btn { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; }
@@ -933,6 +981,26 @@
         </div>
         <button type="submit" class="btn-primary" style="width: 100%; margin-top: 6px;">Добавить категорию</button>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal: Cooking Mode -->
+  <div class="modal-backdrop" id="cookModal">
+    <div class="modal-sheet cook-modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div style="min-width: 0;">
+          <h2 class="sheet-title" id="cookTitle" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Режим готовки</h2>
+          <div style="font-size: 12px; color: var(--text-secondary);" id="cookSub">Шаг 1 из 1</div>
+        </div>
+        <button class="icon-btn" id="closeCookBtn" data-close="cookModal">✕</button>
+      </div>
+      <div class="cook-progress-wrap"><div class="cook-progress-bar" id="cookProgressBar" style="width: 0%;"></div></div>
+      <div class="cook-body" id="cookBody"></div>
+      <div class="cook-nav">
+        <button type="button" class="btn-secondary" id="cookPrevBtn" style="flex: 1; height: 46px;">← Назад</button>
+        <button type="button" class="btn-primary" id="cookNextBtn" style="flex: 1.4; height: 46px;">Далее →</button>
+      </div>
     </div>
   </div>
 
@@ -1705,12 +1773,209 @@
 
       function renderAll() { renderFeatured(); renderCategories(); renderRecipes(); renderDrafts(); }
 
+      // Cooking Mode & Step Timers
+      function parseStepDurationSec(text) {
+        const s = String(text || '').toLowerCase();
+        let total = 0;
+        const hMatch = s.match(/(\d+(?:[.,]\d+)?)\s*(?:ч|час|часа|часов)\b/);
+        if (hMatch) total += Math.round(parseFloat(hMatch[1].replace(',', '.')) * 3600);
+        const mMatch = s.match(/(\d+(?:[.,]\d+)?)\s*(?:мин|минут|минуты|минуту)\b/);
+        if (mMatch) total += Math.round(parseFloat(mMatch[1].replace(',', '.')) * 60);
+        const sMatch = s.match(/(\d+)\s*(?:сек|секунд|секунды|секунду)\b/);
+        if (sMatch) total += parseInt(sMatch[1], 10);
+        return total > 0 ? total : null;
+      }
+
+      function formatTimer(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const r = s % 60;
+        if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+      }
+
+      function beepDone() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.15, ctx.currentTime);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.35);
+        } catch {}
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      }
+
+      const inlineTimers = new WeakMap();
+      function toggleInlineTimer(btn, initialSec) {
+        const state = inlineTimers.get(btn);
+        if (state && state.id) {
+          clearInterval(state.id);
+          inlineTimers.delete(btn);
+          btn.classList.remove('running', 'done');
+          btn.textContent = '⏱ ' + formatTimer(initialSec);
+          return;
+        }
+        let rem = initialSec;
+        btn.classList.remove('done');
+        btn.classList.add('running');
+        btn.textContent = '⏸ ' + formatTimer(rem);
+        const id = setInterval(() => {
+          rem -= 1;
+          if (rem <= 0) {
+            clearInterval(id);
+            inlineTimers.delete(btn);
+            btn.classList.remove('running');
+            btn.classList.add('done');
+            btn.textContent = '✓ Готово!';
+            beepDone();
+            showToast('Таймер завершён!');
+            return;
+          }
+          btn.textContent = '⏸ ' + formatTimer(rem);
+        }, 1000);
+        inlineTimers.set(btn, { id });
+      }
+
+      let cookRecipe = null;
+      let cookStepIdx = 0;
+      let cookTimerId = null;
+      let cookTimerRem = 0;
+      let cookTimerRunning = false;
+      let wakeLock = null;
+
+      async function requestWakeLock() {
+        try {
+          if ('wakeLock' in navigator && !wakeLock) {
+            wakeLock = await navigator.wakeLock.request('screen');
+          }
+        } catch {}
+      }
+      function releaseWakeLock() {
+        try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch {}
+      }
+
+      function stopCookTimer() {
+        if (cookTimerId) { clearInterval(cookTimerId); cookTimerId = null; }
+        cookTimerRunning = false;
+      }
+
+      function renderCookStep() {
+        if (!cookRecipe || !Array.isArray(cookRecipe.steps) || !cookRecipe.steps.length) return;
+        const total = cookRecipe.steps.length;
+        const stepText = cookRecipe.steps[cookStepIdx];
+        $('cookTitle').textContent = cookRecipe.title;
+        $('cookSub').textContent = `Шаг ${cookStepIdx + 1} из ${total}`;
+        $('cookProgressBar').style.width = `${((cookStepIdx + 1) / total) * 100}%`;
+        $('cookPrevBtn').disabled = cookStepIdx === 0;
+        $('cookPrevBtn').style.opacity = cookStepIdx === 0 ? '0.45' : '1';
+        $('cookNextBtn').textContent = cookStepIdx === total - 1 ? '✓ Готово' : 'Далее →';
+
+        const autoSec = parseStepDurationSec(stepText);
+        if (cookTimerRem === 0 && autoSec) cookTimerRem = autoSec;
+
+        const timerHtml = `
+          <div class="cook-timer-box">
+            <div class="cook-timer-display ${cookTimerRem === 0 && autoSec ? 'done' : ''}" id="cookTimerDisplay">${formatTimer(cookTimerRem || autoSec || 0)}</div>
+            <div class="cook-timer-actions">
+              <button type="button" class="btn-primary" id="cookTimerToggleBtn" style="height:36px;font-size:13px;padding:0 16px;">${cookTimerRunning ? '⏸ Пауза' : '▶ Старт'}</button>
+              <button type="button" class="btn-secondary" id="cookTimerResetBtn" style="height:36px;font-size:13px;">↺ Сброс</button>
+              <button type="button" class="btn-secondary" id="cookTimerPlusBtn" style="height:36px;font-size:13px;">+1 мин</button>
+            </div>
+          </div>`;
+
+        $('cookBody').innerHTML = `
+          <span class="cook-step-badge">Шаг ${cookStepIdx + 1} / ${total}</span>
+          <div class="cook-step-text">${esc(stepText)}</div>
+          ${timerHtml}`;
+
+        $('cookTimerToggleBtn').addEventListener('click', () => {
+          if (cookTimerRunning) {
+            stopCookTimer();
+            renderCookStep();
+            return;
+          }
+          if (cookTimerRem <= 0) cookTimerRem = autoSec || 60;
+          cookTimerRunning = true;
+          cookTimerId = setInterval(() => {
+            cookTimerRem -= 1;
+            const d = $('cookTimerDisplay');
+            if (d) d.textContent = formatTimer(cookTimerRem);
+            if (cookTimerRem <= 0) {
+              stopCookTimer();
+              beepDone();
+              showToast('Таймер шага завершён!');
+              if (d) d.classList.add('done');
+              const btn = $('cookTimerToggleBtn');
+              if (btn) btn.textContent = '▶ Старт';
+            }
+          }, 1000);
+          renderCookStep();
+        });
+        $('cookTimerResetBtn').addEventListener('click', () => {
+          stopCookTimer();
+          cookTimerRem = autoSec || 0;
+          renderCookStep();
+        });
+        $('cookTimerPlusBtn').addEventListener('click', () => {
+          cookTimerRem += 60;
+          const d = $('cookTimerDisplay');
+          if (d) { d.textContent = formatTimer(cookTimerRem); d.classList.remove('done'); }
+        });
+      }
+
+      function openCookMode(r) {
+        stopCookTimer();
+        cookRecipe = r;
+        cookStepIdx = 0;
+        cookTimerRem = 0;
+        renderCookStep();
+        openModal('cookModal');
+        requestWakeLock();
+      }
+
+      $('cookPrevBtn').addEventListener('click', () => {
+        if (!cookRecipe || cookStepIdx <= 0) return;
+        stopCookTimer();
+        cookStepIdx -= 1;
+        cookTimerRem = 0;
+        renderCookStep();
+      });
+      $('cookNextBtn').addEventListener('click', () => {
+        if (!cookRecipe) return;
+        stopCookTimer();
+        if (cookStepIdx < cookRecipe.steps.length - 1) {
+          cookStepIdx += 1;
+          cookTimerRem = 0;
+          renderCookStep();
+        } else {
+          closeModal('cookModal');
+          releaseWakeLock();
+          showToast('Блюдо готово! Приятного аппетита 🍽');
+        }
+      });
+      $('closeCookBtn').addEventListener('click', () => { stopCookTimer(); releaseWakeLock(); });
+      $('cookModal').addEventListener('click', (e) => {
+        if (e.target === $('cookModal')) { stopCookTimer(); releaseWakeLock(); }
+      });
+
       function openRecipeDetail(id) {
         const r = recipes.find((x) => x.id === id);
         if (!r) return;
         $('detailTitle').textContent = r.title;
         const ingHtml = r.ingredients.map((item, idx) => `<div class="ing-row"><span class="ing-text">${esc(item)}</span><button class="ing-add-btn" data-add-ing="${idx}">＋</button></div>`).join('');
-        const stepsHtml = r.steps.map((step, idx) => `<div class="step-row" data-step-toggle><span class="step-num">${idx + 1}</span><span class="step-text">${esc(step)}</span></div>`).join('');
+        const stepsHtml = r.steps.map((step, idx) => {
+          const secs = parseStepDurationSec(step);
+          const timerChip = secs
+            ? `<div><button type="button" class="step-timer-chip" data-step-timer="${secs}" data-timer-label="${esc(formatTimer(secs))}">⏱ ${formatTimer(secs)}</button></div>`
+            : '';
+          return `<div class="step-row" data-step-toggle><span class="step-num">${idx + 1}</span><div class="step-text" style="flex:1;"><div>${esc(step)}</div>${timerChip}</div></div>`;
+        }).join('');
         $('detailContent').innerHTML = `
           <img class="detail-hero" src="${esc(r.photo || makeSvgFood('#b9d9be', '#eef2ec', '🍽️'))}" alt="${esc(r.title)}" />
           <div class="detail-meta-row">
@@ -1731,7 +1996,7 @@
           })()}
           <div class="detail-block-title"><span>Продукты</span><button class="btn-secondary" id="addAllIngBtn" style="height:34px;font-size:12px;">＋ Все в покупки</button></div>
           <div>${ingHtml}</div>
-          <div class="detail-block-title"><span>Приготовление</span></div>
+          <div class="detail-block-title"><span>Приготовление</span><button type="button" class="btn-primary" id="startCookModeBtn" style="height:34px;font-size:12px;padding:0 14px;">🍳 Режим готовки</button></div>
           <div>${stepsHtml}</div>
           <div style="margin-top:22px;display:flex;justify-content:space-between;gap:10px;">
             <button class="btn-secondary" id="editRecipeBtn">✏️ Редактировать</button>
@@ -1749,7 +2014,17 @@
             apiFetch('/shopping/bulk', { method: 'POST', body: JSON.stringify({ items: result.changedItems }) }).catch(() => {});
           }
         });
-        $('detailContent').querySelectorAll('[data-step-toggle]').forEach((row) => row.addEventListener('click', () => row.classList.toggle('done')));
+        $('detailContent').querySelectorAll('[data-step-toggle]').forEach((row) => row.addEventListener('click', (e) => {
+          if (e.target.closest('[data-step-timer]')) return;
+          row.classList.toggle('done');
+        }));
+        $('detailContent').querySelectorAll('[data-step-timer]').forEach((chip) => {
+          chip.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleInlineTimer(chip, Number(chip.dataset.stepTimer));
+          });
+        });
+        $('startCookModeBtn').addEventListener('click', () => openCookMode(r));
         $('editRecipeBtn').addEventListener('click', () => { closeModal('detailModal'); openEditRecipeForm(r); });
         $('deleteRecipeBtn').addEventListener('click', async () => {
           if (!confirm(`Удалить рецепт «${r.title}»?`)) return;
