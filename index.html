@@ -904,6 +904,32 @@
       const $ = (id) => document.getElementById(id);
 
       function shopKey() { return currentUser ? 'rb_shopping_' + currentUser.id : 'rb_shopping_guest'; }
+      function shopDeletedKey() { return currentUser ? 'rb_shopping_deleted_' + currentUser.id : 'rb_shopping_deleted_guest'; }
+
+      function loadDeletedIds() {
+        const arr = loadJSON(shopDeletedKey(), []);
+        return new Set(Array.isArray(arr) ? arr : []);
+      }
+
+      function saveDeletedIds(set) {
+        saveJSON(shopDeletedKey(), Array.from(set));
+      }
+
+      function markShoppingDeleted(ids) {
+        const set = loadDeletedIds();
+        ids.forEach((id) => { if (id) set.add(String(id)); });
+        saveDeletedIds(set);
+      }
+
+      function clearShoppingDeleted(ids) {
+        const set = loadDeletedIds();
+        if (!ids) {
+          set.clear();
+        } else {
+          ids.forEach((id) => set.delete(String(id)));
+        }
+        saveDeletedIds(set);
+      }
       function appearanceKey() { return currentUser ? 'rb_appearance_' + currentUser.id : APPEARANCE_KEY; }
 
       function loadJSON(key, fallback) {
@@ -1033,7 +1059,21 @@
           if (Array.isArray(recRes.recipes)) recipes = recRes.recipes;
 
           if (shopRes && Array.isArray(shopRes.items)) {
-            if (shopRes.items.length === 0 && shopping.length > 0) {
+            const pendingDeleted = loadDeletedIds();
+            if (pendingDeleted.size > 0) {
+              const stillOnServer = shopRes.items.filter((x) => pendingDeleted.has(String(x.id)));
+              if (stillOnServer.length > 0) {
+                await Promise.all(
+                  stillOnServer.map((x) =>
+                    apiFetch('/shopping/' + encodeURIComponent(x.id), { method: 'DELETE' }).catch(() => null)
+                  )
+                );
+              }
+              shopping = shopRes.items.filter((x) => !pendingDeleted.has(String(x.id)));
+              clearShoppingDeleted(stillOnServer.map((x) => x.id));
+              saveJSON(shopKey(), shopping);
+              updateShopBadge();
+            } else if (shopRes.items.length === 0 && shopping.length > 0) {
               await apiFetch('/shopping/bulk', { method: 'POST', body: JSON.stringify({ items: shopping }) }).catch(() => {});
             } else {
               shopping = shopRes.items;
@@ -1571,21 +1611,75 @@
           it.done = !it.done; saveJSON(shopKey(), shopping); updateShopBadge(); renderShopping();
           if (currentUser) apiFetch('/shopping', { method: 'POST', body: JSON.stringify(it) }).catch(() => {});
         }));
-        container.querySelectorAll('[data-del-shop]').forEach((b) => b.addEventListener('click', () => {
+        container.querySelectorAll('[data-del-shop]').forEach((b) => b.addEventListener('click', async () => {
           const id = b.dataset.delShop;
-          shopping = shopping.filter((x) => x.id !== id); saveJSON(shopKey(), shopping); updateShopBadge(); renderShopping();
-          if (currentUser) apiFetch('/shopping/' + encodeURIComponent(id), { method: 'DELETE' }).catch(() => {});
+          const prevShopping = shopping.slice();
+          shopping = shopping.filter((x) => x.id !== id);
+          markShoppingDeleted([id]);
+          saveJSON(shopKey(), shopping);
+          updateShopBadge();
+          renderShopping();
+          if (currentUser) {
+            try {
+              await apiFetch('/shopping/' + encodeURIComponent(id), { method: 'DELETE' });
+              clearShoppingDeleted([id]);
+            } catch (err) {
+              shopping = prevShopping;
+              clearShoppingDeleted([id]);
+              saveJSON(shopKey(), shopping);
+              updateShopBadge();
+              renderShopping();
+              showToast('Ошибка удаления: ' + err.message);
+            }
+          }
         }));
       }
       $('shopAddForm').addEventListener('submit', (e) => { e.preventDefault(); const v = $('shopInput').value.trim(); if (!v) return; addToShopping(v, ''); $('shopInput').value = ''; renderShopping(); });
-      $('clearDoneShopBtn').addEventListener('click', () => {
-        shopping = shopping.filter((x) => !x.done); saveJSON(shopKey(), shopping); updateShopBadge(); renderShopping();
-        if (currentUser) apiFetch('/shopping/done', { method: 'DELETE' }).catch(() => {});
+      $('clearDoneShopBtn').addEventListener('click', async () => {
+        const doneIds = shopping.filter((x) => x.done).map((x) => x.id);
+        if (!doneIds.length) return;
+        const prevShopping = shopping.slice();
+        shopping = shopping.filter((x) => !x.done);
+        markShoppingDeleted(doneIds);
+        saveJSON(shopKey(), shopping);
+        updateShopBadge();
+        renderShopping();
+        if (currentUser) {
+          try {
+            await apiFetch('/shopping/done', { method: 'DELETE' });
+            clearShoppingDeleted(doneIds);
+          } catch (err) {
+            shopping = prevShopping;
+            clearShoppingDeleted(doneIds);
+            saveJSON(shopKey(), shopping);
+            updateShopBadge();
+            renderShopping();
+            showToast('Ошибка удаления: ' + err.message);
+          }
+        }
       });
-      $('clearAllShopBtn').addEventListener('click', () => {
+      $('clearAllShopBtn').addEventListener('click', async () => {
         if (!shopping.length || !confirm('Очистить весь список покупок?')) return;
-        shopping = []; saveJSON(shopKey(), shopping); updateShopBadge(); renderShopping();
-        if (currentUser) apiFetch('/shopping/all', { method: 'DELETE' }).catch(() => {});
+        const prevShopping = shopping.slice();
+        const allIds = shopping.map((x) => x.id);
+        shopping = [];
+        markShoppingDeleted(allIds);
+        saveJSON(shopKey(), shopping);
+        updateShopBadge();
+        renderShopping();
+        if (currentUser) {
+          try {
+            await apiFetch('/shopping/all', { method: 'DELETE' });
+            clearShoppingDeleted();
+          } catch (err) {
+            shopping = prevShopping;
+            clearShoppingDeleted(allIds);
+            saveJSON(shopKey(), shopping);
+            updateShopBadge();
+            renderShopping();
+            showToast('Ошибка очистки: ' + err.message);
+          }
+        }
       });
 
       // Init
