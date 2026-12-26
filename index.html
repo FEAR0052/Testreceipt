@@ -491,7 +491,7 @@
     /* Tab Bar */
     .tab-bar {
       position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + var(--safe-bottom));
-      width: calc(100% - 36px); max-width: 380px; height: 64px; border-radius: 999px;
+      width: calc(100% - 36px); max-width: 440px; height: 64px; border-radius: 999px;
       background: var(--glass-bar);
       backdrop-filter: blur(var(--glass-blur)) saturate(190%);
       -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(190%);
@@ -625,6 +625,118 @@
       background: rgba(28,36,31,0.92); color: #fff; padding: 10px 18px; border-radius: 999px;
       font-size: 13px; font-weight: 600; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
     }
+
+    /* Weekly Meal Plan */
+    .mp-toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 12px;
+    }
+    .mp-week-nav {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--surface); border: 1px solid var(--glass-border);
+      border-radius: 999px; padding: 4px 6px; box-shadow: var(--shadow-card);
+    }
+    .mp-week-btn {
+      width: 28px; height: 28px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700; color: var(--text);
+      background: var(--surface-muted);
+    }
+    .mp-week-label { font-size: 12px; font-weight: 700; padding: 0 6px; white-space: nowrap; }
+    .mp-actions { display: flex; gap: 8px; margin-bottom: 12px; }
+    .mp-actions .btn-secondary { flex: 1; height: 38px; font-size: 12px; }
+    .mp-days-strip {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
+      margin-bottom: 14px;
+    }
+    .mp-day-pill {
+      padding: 8px 4px; border-radius: 14px; text-align: center;
+      background: var(--surface); border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-card); font-size: 12px; font-weight: 700;
+      color: var(--text-secondary); display: flex; flex-direction: column; gap: 2px;
+    }
+    .mp-day-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .mp-day-pill-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); margin: 0 auto; opacity: 0.7; }
+    .mp-day-pill.active .mp-day-pill-dot { background: #fff; }
+    .mp-day-summary {
+      background: var(--surface); border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md); padding: 10px 14px; margin-bottom: 12px;
+      box-shadow: var(--shadow-card); font-size: 12px; font-weight: 600;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .mp-day-card {
+      background: var(--surface); border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg); padding: 12px 14px; margin-bottom: 12px;
+      box-shadow: var(--shadow-card);
+    }
+    .mp-day-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      cursor: pointer;
+    }
+    .mp-day-title { font-size: 14px; font-weight: 800; letter-spacing: 0.02em; }
+    .mp-day-tag {
+      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .mp-day-body { margin-top: 12px; }
+    .mp-day-card.collapsed .mp-day-body { display: none; }
+    .mp-slots-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    .mp-slot-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .mp-slot-label {
+      font-size: 11px; font-weight: 700; color: var(--text-secondary);
+      display: flex; align-items: center; gap: 3px; white-space: nowrap;
+    }
+    .mp-meal-card {
+      background: var(--surface-muted); border: 1px solid var(--border-subtle);
+      border-radius: 14px; overflow: hidden; cursor: pointer; position: relative;
+      display: flex; flex-direction: column;
+    }
+    .mp-meal-img-wrap { position: relative; width: 100%; height: 68px; overflow: hidden; background: var(--surface); }
+    .mp-meal-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .mp-meal-kcal {
+      position: absolute; bottom: 4px; left: 4px;
+      background: rgba(20, 26, 22, 0.72); color: #fff;
+      font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 999px;
+    }
+    .mp-meal-del {
+      position: absolute; top: 4px; right: 4px; width: 18px; height: 18px;
+      border-radius: 50%; background: rgba(20, 26, 22, 0.6); color: #fff;
+      font-size: 10px; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .mp-meal-name {
+      font-size: 11px; font-weight: 700; line-height: 1.25; padding: 6px;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .mp-slot-empty {
+      min-height: 98px; border-radius: 14px; border: 1.5px dashed var(--border-subtle);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; color: var(--text-secondary); font-size: 11px; font-weight: 600;
+      padding: 6px; text-align: center; background: transparent;
+    }
+    .mp-slot-empty:active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .mp-snack-row {
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .mp-snack-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px;
+      background: var(--surface-muted); border: 1px solid var(--border-subtle);
+      font-size: 12px; font-weight: 600;
+    }
+    .mp-picker-list { display: flex; flex-direction: column; gap: 8px; max-height: 55vh; overflow-y: auto; }
+    .mp-picker-item {
+      display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+      border-radius: 14px; background: var(--surface-muted); border: 1px solid var(--border-subtle);
+      text-align: left; width: 100%;
+    }
+    .mp-picker-thumb { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex: 0 0 44px; }
+    .mp-picker-info { flex: 1; min-width: 0; }
+    .mp-picker-title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mp-picker-meta { font-size: 11px; color: var(--text-secondary); }
+
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
@@ -736,6 +848,28 @@
       </div>
     </main>
 
+    <main id="viewMealPlan" class="hidden">
+      <div class="content">
+        <div class="mp-toolbar">
+          <div class="mp-week-nav">
+            <button type="button" class="mp-week-btn" id="mpPrevWeekBtn" aria-label="Предыдущая неделя">‹</button>
+            <span class="mp-week-label" id="mpWeekLabel">—</span>
+            <button type="button" class="mp-week-btn" id="mpNextWeekBtn" aria-label="Следующая неделя">›</button>
+          </div>
+          <button type="button" class="section-action" id="mpTodayWeekBtn">Текущая</button>
+        </div>
+
+        <div class="mp-actions">
+          <button type="button" class="btn-secondary" id="mpAutoFillBtn">✨ Заполнить</button>
+          <button type="button" class="btn-secondary" id="mpAllToShopBtn">🛒 В покупки (<span id="mpShopIngCount">0</span>)</button>
+        </div>
+
+        <div class="mp-days-strip" id="mpDaysStrip"></div>
+        <div class="mp-day-summary" id="mpDaySummary"></div>
+        <div id="mpDaysContainer"></div>
+      </div>
+    </main>
+
     <main id="viewShopping" class="hidden">
       <div class="content">
         <form class="shop-add-row" id="shopAddForm">
@@ -760,6 +894,10 @@
     <button class="tab-btn active" data-tab="recipes" id="tabRecipes">
       <span class="tab-icon">🍳</span>
       <span>Рецепты</span>
+    </button>
+    <button class="tab-btn" data-tab="mealplan" id="tabMealPlan">
+      <span class="tab-icon">📅</span>
+      <span>Меню</span>
     </button>
     <button class="tab-fab" id="openAddRecipeBtn" title="Новый рецепт" aria-label="Новый рецепт">＋</button>
     <button class="tab-btn" data-tab="shopping" id="tabShopping">
@@ -1004,6 +1142,24 @@
     </div>
   </div>
 
+  <!-- Modal: Meal Plan Picker -->
+  <div class="modal-backdrop" id="mealPickerModal">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div>
+          <h2 class="sheet-title" id="mealPickerTitle">Выбрать рецепт</h2>
+          <div style="font-size: 12px; color: var(--text-secondary);" id="mealPickerSub">—</div>
+        </div>
+        <button class="icon-btn" data-close="mealPickerModal">✕</button>
+      </div>
+      <div class="form-group">
+        <input type="text" id="mealPickerSearch" class="input-field" placeholder="Поиск по рецептам..." autocomplete="off" />
+      </div>
+      <div class="mp-picker-list" id="mealPickerList"></div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -1030,6 +1186,11 @@
       let recipes = [];
       let shopping = [];
       let drafts = [];
+      let mealPlan = {}; // { 'YYYY-MM-DD': { breakfast, lunch, dinner, snack } }
+      let mpWeekOffset = 0;
+      let mpActiveDate = null;
+      let mpCollapsed = {};
+      let mpPickerTarget = null; // { dateKey, slot }
       let activeDraftId = null;
       let activeCategory = 'all';
       let searchQuery = '';
@@ -1071,6 +1232,7 @@
       function appearanceKey() { return currentUser ? 'rb_appearance_' + currentUser.id : APPEARANCE_KEY; }
       function nutritionKey() { return currentUser ? 'rb_nutrition_' + currentUser.id : 'rb_nutrition_guest'; }
       function draftsKey() { return currentUser ? 'rb_drafts_' + currentUser.id : 'rb_drafts_guest'; }
+      function mealPlanKey() { return currentUser ? 'rb_mealplan_' + currentUser.id : 'rb_mealplan_guest'; }
 
       function getRecipeNutrition(r) {
         if (!r) return null;
@@ -1206,6 +1368,7 @@
         $('profileEmail').textContent = user.email;
         shopping = loadJSON(shopKey(), []);
         drafts = loadJSON(draftsKey(), []);
+        mealPlan = loadJSON(mealPlanKey(), {});
         applyAppearance(loadJSON(appearanceKey(), appearance));
         updateShopBadge();
         syncFromCloud();
@@ -1338,7 +1501,8 @@
             return n ? { ...r, nutrition: n } : r;
           }),
           shopping,
-          drafts
+          drafts,
+          mealPlan
         };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -1471,6 +1635,11 @@
             if (draftsAdded) saveJSON(draftsKey(), drafts);
           }
 
+          if (data.mealPlan && typeof data.mealPlan === 'object') {
+            mealPlan = { ...mealPlan, ...data.mealPlan };
+            saveJSON(mealPlanKey(), mealPlan);
+          }
+
           await syncFromCloud();
           closeModal('profileModal');
           const parts = [];
@@ -1495,16 +1664,30 @@
       // Tabs
       function switchTab(tab) {
         const isRecipes = tab === 'recipes';
+        const isMealPlan = tab === 'mealplan';
+        const isShopping = tab === 'shopping';
         $('viewRecipes').classList.toggle('hidden', !isRecipes);
-        $('viewShopping').classList.toggle('hidden', isRecipes);
+        $('viewMealPlan').classList.toggle('hidden', !isMealPlan);
+        $('viewShopping').classList.toggle('hidden', !isShopping);
         $('searchBarWrap').classList.toggle('hidden', !isRecipes);
-        $('headerTitle').textContent = isRecipes ? 'Книга рецептов' : 'Список покупок';
-        $('headerSubtitle').textContent = isRecipes ? 'Что приготовим сегодня? 🌿' : 'Синхронизируется с аккаунтом';
+        if (isRecipes) {
+          $('headerTitle').textContent = 'Книга рецептов';
+          $('headerSubtitle').textContent = 'Что приготовим сегодня? 🌿';
+        } else if (isMealPlan) {
+          $('headerTitle').textContent = 'Меню на неделю';
+          $('headerSubtitle').textContent = 'План питания • Пн–Вс';
+          renderMealPlan();
+        } else {
+          $('headerTitle').textContent = 'Список покупок';
+          $('headerSubtitle').textContent = 'Синхронизируется с аккаунтом';
+          renderShopping();
+        }
         $('tabRecipes').classList.toggle('active', isRecipes);
-        $('tabShopping').classList.toggle('active', !isRecipes);
-        if (!isRecipes) renderShopping();
+        $('tabMealPlan').classList.toggle('active', isMealPlan);
+        $('tabShopping').classList.toggle('active', isShopping);
       }
       $('tabRecipes').addEventListener('click', () => switchTab('recipes'));
+      $('tabMealPlan').addEventListener('click', () => switchTab('mealplan'));
       $('tabShopping').addEventListener('click', () => switchTab('shopping'));
 
       // Modals
@@ -2413,6 +2596,299 @@
             showToast('Ошибка очистки: ' + err.message);
           }
         }
+      });
+
+      // Weekly Meal Plan (Пн–Вс)
+      const MP_DAY_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+      const MP_DAY_FULL = ['ПОНЕДЕЛЬНИК', 'ВТОРНИК', 'СРЕДА', 'ЧЕТВЕРГ', 'ПЯТНИЦА', 'СУББОТА', 'ВОСКРЕСЕНЬЕ'];
+      const MP_MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+      const MP_SLOTS = [
+        { key: 'breakfast', label: 'Завтрак', icon: '☀️' },
+        { key: 'lunch', label: 'Обед', icon: '🍽️' },
+        { key: 'dinner', label: 'Ужин', icon: '🌙' }
+      ];
+
+      function toDateKey(d) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function getWeekDates(offset = 0) {
+        const now = new Date();
+        const day = now.getDay(); // 0=Sun..6=Sat
+        const diffToMon = (day === 0 ? -6 : 1 - day) + offset * 7;
+        const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
+        return Array.from({ length: 7 }, (_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
+      }
+
+      function calcDayNutrition(dayPlan) {
+        if (!dayPlan) return { kcal: 0, protein: 0, fat: 0, carbs: 0, hasAny: false };
+        let kcal = 0, protein = 0, fat = 0, carbs = 0, hasAny = false;
+        ['breakfast', 'lunch', 'dinner', 'snack'].forEach((s) => {
+          const rid = dayPlan[s];
+          if (!rid) return;
+          const r = recipes.find((x) => x.id === rid);
+          const n = getRecipeNutrition(r);
+          if (!n) return;
+          if (n.kcal != null) { kcal += Number(n.kcal) || 0; hasAny = true; }
+          if (n.protein != null) { protein += Number(n.protein) || 0; hasAny = true; }
+          if (n.fat != null) { fat += Number(n.fat) || 0; hasAny = true; }
+          if (n.carbs != null) { carbs += Number(n.carbs) || 0; hasAny = true; }
+        });
+        return {
+          kcal: Math.round(kcal),
+          protein: Math.round(protein),
+          fat: Math.round(fat),
+          carbs: Math.round(carbs),
+          hasAny
+        };
+      }
+
+      function collectWeekIngredients(dates) {
+        const items = [];
+        dates.forEach((d) => {
+          const p = mealPlan[toDateKey(d)];
+          if (!p) return;
+          ['breakfast', 'lunch', 'dinner', 'snack'].forEach((s) => {
+            const rid = p[s];
+            if (!rid) return;
+            const r = recipes.find((x) => x.id === rid);
+            if (r && Array.isArray(r.ingredients)) {
+              r.ingredients.forEach((ing) => items.push({ text: ing, source: r.title }));
+            }
+          });
+        });
+        return items;
+      }
+
+      function openMealPicker(dateKey, slot) {
+        mpPickerTarget = { dateKey, slot };
+        const slotInfo = MP_SLOTS.find((s) => s.key === slot) || { label: 'Перекус', icon: '🍎' };
+        $('mealPickerTitle').textContent = `${slotInfo.icon} ${slotInfo.label}`;
+        $('mealPickerSub').textContent = dateKey;
+        $('mealPickerSearch').value = '';
+        renderMealPickerList('');
+        openModal('mealPickerModal');
+      }
+
+      function renderMealPickerList(query) {
+        const q = String(query || '').trim().toLowerCase();
+        const list = recipes.filter((r) => !q || r.title.toLowerCase().includes(q));
+        const box = $('mealPickerList');
+        if (!list.length) {
+          box.innerHTML = `<div class="empty-state" style="padding: 20px;"><div class="empty-title" style="font-size:14px;">Нет подходящих рецептов</div></div>`;
+          return;
+        }
+        box.innerHTML = list.map((r) => {
+          const n = getRecipeNutrition(r);
+          const kcalStr = n && n.kcal != null ? ` • ${Math.round(n.kcal)} ккал` : '';
+          return `
+            <button type="button" class="mp-picker-item" data-pick-recipe="${esc(r.id)}">
+              <img class="mp-picker-thumb" src="${esc(r.photo || makeSvgFood('#b9d9be', '#eef2ec', '🍽️'))}" alt="${esc(r.title)}" />
+              <div class="mp-picker-info">
+                <div class="mp-picker-title">${esc(r.title)}</div>
+                <div class="mp-picker-meta">⏱ ${esc(r.time || '—')}${kcalStr}</div>
+              </div>
+              <span style="color: var(--accent); font-weight: 800; font-size: 18px;">＋</span>
+            </button>`;
+        }).join('');
+        box.querySelectorAll('[data-pick-recipe]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (!mpPickerTarget) return;
+            const { dateKey, slot } = mpPickerTarget;
+            if (!mealPlan[dateKey]) mealPlan[dateKey] = {};
+            mealPlan[dateKey][slot] = btn.dataset.pickRecipe;
+            saveJSON(mealPlanKey(), mealPlan);
+            closeModal('mealPickerModal');
+            renderMealPlan();
+            showToast('Блюдо добавлено в меню');
+          });
+        });
+      }
+
+      $('mealPickerSearch').addEventListener('input', (e) => renderMealPickerList(e.target.value));
+
+      function renderMealPlan() {
+        const dates = getWeekDates(mpWeekOffset);
+        const first = dates[0], last = dates[6];
+        $('mpWeekLabel').textContent = `${first.getDate()} ${MP_MONTHS_GEN[first.getMonth()].slice(0, 3)} – ${last.getDate()} ${MP_MONTHS_GEN[last.getMonth()].slice(0, 3)}`;
+
+        const dateKeys = dates.map(toDateKey);
+        if (!mpActiveDate || !dateKeys.includes(mpActiveDate)) {
+          const todayKey = toDateKey(new Date());
+          mpActiveDate = dateKeys.includes(todayKey) ? todayKey : dateKeys[0];
+        }
+
+        const weekIngs = collectWeekIngredients(dates);
+        $('mpShopIngCount').textContent = String(weekIngs.length);
+
+        // Strip
+        $('mpDaysStrip').innerHTML = dates.map((d, idx) => {
+          const dk = toDateKey(d);
+          const p = mealPlan[dk] || {};
+          const hasMeals = !!(p.breakfast || p.lunch || p.dinner || p.snack);
+          return `
+            <button type="button" class="mp-day-pill ${mpActiveDate === dk ? 'active' : ''}" data-mp-select="${dk}">
+              <span>${MP_DAY_SHORT[idx]}</span>
+              <span style="font-size:10px;opacity:0.8;">${d.getDate()}</span>
+              ${hasMeals ? '<span class="mp-day-pill-dot"></span>' : ''}
+            </button>`;
+        }).join('');
+        $('mpDaysStrip').querySelectorAll('[data-mp-select]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            mpActiveDate = btn.dataset.mpSelect;
+            mpCollapsed[mpActiveDate] = false;
+            renderMealPlan();
+            const card = document.querySelector(`[data-mp-day-card="${mpActiveDate}"]`);
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          });
+        });
+
+        // Summary bar for active day
+        const activeNutr = calcDayNutrition(mealPlan[mpActiveDate]);
+        const activeIdx = dateKeys.indexOf(mpActiveDate);
+        const activeDayName = activeIdx >= 0 ? MP_DAY_SHORT[activeIdx] : '';
+        $('mpDaySummary').innerHTML = activeNutr.hasAny
+          ? `<span>📊 <strong>${activeDayName}:</strong> ${activeNutr.kcal} ккал</span><span style="color:var(--text-secondary);">Б ${activeNutr.protein}г / Ж ${activeNutr.fat}г / У ${activeNutr.carbs}г</span>`
+          : `<span>📊 <strong>${activeDayName}:</strong> добавьте блюда с КБЖУ для подсчёта</span>`;
+
+        // Day cards
+        $('mpDaysContainer').innerHTML = dates.map((d, idx) => {
+          const dk = toDateKey(d);
+          const plan = mealPlan[dk] || {};
+          const collapsed = !!mpCollapsed[dk];
+          const slotsHtml = MP_SLOTS.map((slot) => {
+            const rid = plan[slot.key];
+            const r = rid ? recipes.find((x) => x.id === rid) : null;
+            if (!r) {
+              return `
+                <div class="mp-slot-col">
+                  <div class="mp-slot-label">${slot.icon} ${slot.label}</div>
+                  <button type="button" class="mp-slot-empty" data-mp-add="${dk}|${slot.key}">
+                    <span style="font-size:18px;">＋</span>
+                    <span>Добавить</span>
+                  </button>
+                </div>`;
+            }
+            const n = getRecipeNutrition(r);
+            const kcalBadge = n && n.kcal != null ? `<span class="mp-meal-kcal">${Math.round(n.kcal)} ккал</span>` : '';
+            return `
+              <div class="mp-slot-col">
+                <div class="mp-slot-label">${slot.icon} ${slot.label}</div>
+                <div class="mp-meal-card" data-mp-open-recipe="${esc(r.id)}">
+                  <div class="mp-meal-img-wrap">
+                    <img class="mp-meal-img" src="${esc(r.photo || makeSvgFood('#b9d9be', '#eef2ec', '🍽️'))}" alt="${esc(r.title)}" loading="lazy" />
+                    ${kcalBadge}
+                    <button type="button" class="mp-meal-del" data-mp-del="${dk}|${slot.key}" title="Убрать">✕</button>
+                  </div>
+                  <div class="mp-meal-name">${esc(r.title)}</div>
+                </div>
+              </div>`;
+          }).join('');
+
+          const snackR = plan.snack ? recipes.find((x) => x.id === plan.snack) : null;
+          const snackHtml = snackR
+            ? `<span class="mp-snack-chip" data-mp-open-recipe="${esc(snackR.id)}" style="cursor:pointer;">🍎 ${esc(snackR.title)} <button type="button" data-mp-del="${dk}|snack" style="font-weight:700;color:var(--danger);">✕</button></span>`
+            : `<button type="button" class="btn-secondary" style="height:30px;font-size:11px;padding:0 12px;" data-mp-add="${dk}|snack">＋ Добавить перекус</button>`;
+
+          return `
+            <div class="mp-day-card ${collapsed ? 'collapsed' : ''}" data-mp-day-card="${dk}">
+              <div class="mp-day-head" data-mp-toggle="${dk}">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="mp-day-title">📅 ${MP_DAY_FULL[idx]} • ${MP_DAY_SHORT[idx]}</span>
+                  <span style="font-size:12px;color:var(--text-secondary);">${d.getDate()} ${MP_MONTHS_GEN[d.getMonth()].slice(0, 3)}</span>
+                </div>
+                <span style="font-size:13px;color:var(--text-secondary);">${collapsed ? '▾' : '▴'}</span>
+              </div>
+              <div class="mp-day-body">
+                <div class="mp-slots-grid">${slotsHtml}</div>
+                <div class="mp-snack-row">${snackHtml}</div>
+              </div>
+            </div>`;
+        }).join('');
+
+        const box = $('mpDaysContainer');
+        box.querySelectorAll('[data-mp-toggle]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const dk = el.dataset.mpToggle;
+            mpCollapsed[dk] = !mpCollapsed[dk];
+            renderMealPlan();
+          });
+        });
+        box.querySelectorAll('[data-mp-add]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const [dk, slot] = btn.dataset.mpAdd.split('|');
+            openMealPicker(dk, slot);
+          });
+        });
+        box.querySelectorAll('[data-mp-del]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const [dk, slot] = btn.dataset.mpDel.split('|');
+            if (mealPlan[dk]) {
+              delete mealPlan[dk][slot];
+              saveJSON(mealPlanKey(), mealPlan);
+              renderMealPlan();
+            }
+          });
+        });
+        box.querySelectorAll('[data-mp-open-recipe]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            if (e.target.closest('[data-mp-del]')) return;
+            openRecipeDetail(el.dataset.mpOpenRecipe);
+          });
+        });
+      }
+
+      $('mpPrevWeekBtn').addEventListener('click', () => { mpWeekOffset -= 1; mpActiveDate = null; renderMealPlan(); });
+      $('mpNextWeekBtn').addEventListener('click', () => { mpWeekOffset += 1; mpActiveDate = null; renderMealPlan(); });
+      $('mpTodayWeekBtn').addEventListener('click', () => { mpWeekOffset = 0; mpActiveDate = toDateKey(new Date()); renderMealPlan(); });
+
+      $('mpAutoFillBtn').addEventListener('click', () => {
+        if (!recipes.length) { showToast('Сначала добавьте рецепты'); return; }
+        const dates = getWeekDates(mpWeekOffset);
+        let filled = 0;
+        dates.forEach((d, dIdx) => {
+          const dk = toDateKey(d);
+          if (!mealPlan[dk]) mealPlan[dk] = {};
+          MP_SLOTS.forEach((s, sIdx) => {
+            if (!mealPlan[dk][s.key]) {
+              mealPlan[dk][s.key] = recipes[(dIdx * 3 + sIdx) % recipes.length].id;
+              filled++;
+            }
+          });
+        });
+        saveJSON(mealPlanKey(), mealPlan);
+        renderMealPlan();
+        showToast(filled ? `Заполнено слотов: ${filled}` : 'Все слоты уже заполнены');
+      });
+
+      $('mpAllToShopBtn').addEventListener('click', () => {
+        const dates = getWeekDates(mpWeekOffset);
+        const weekIngs = collectWeekIngredients(dates);
+        if (!weekIngs.length) { showToast('В меню пока нет продуктов'); return; }
+        const grouped = {};
+        weekIngs.forEach((it) => {
+          if (!grouped[it.source]) grouped[it.source] = [];
+          grouped[it.source].push(it.text);
+        });
+        let added = 0, restored = 0, skipped = 0;
+        const changed = [];
+        Object.entries(grouped).forEach(([src, list]) => {
+          const res = addIngredientsToShopping(list, src);
+          added += res.addedCount;
+          restored += res.restoredCount;
+          skipped += res.skippedCount;
+          changed.push(...res.changedItems);
+        });
+        if (currentUser && changed.length) {
+          apiFetch('/shopping/bulk', { method: 'POST', body: JSON.stringify({ items: changed }) }).catch(() => {});
+        }
+        const parts = [];
+        if (added) parts.push(`добавлено: ${added}`);
+        if (restored) parts.push(`возвращено: ${restored}`);
+        if (skipped) parts.push(`уже в списке: ${skipped}`);
+        showToast(parts.length ? parts.join(' • ') : 'Все продукты уже в списке');
       });
 
       // Init
