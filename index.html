@@ -1341,7 +1341,10 @@
       });
 
       async function apiFetch(path, options = {}) {
-        const res = await fetch(API_BASE + path, {
+        const method = String(options.method || 'GET').toUpperCase();
+        const sep = path.includes('?') ? '&' : '?';
+        const url = method === 'GET' ? `${API_BASE}${path}${sep}_t=${Date.now()}` : `${API_BASE}${path}`;
+        const res = await fetch(url, {
           credentials: 'include',
           cache: 'no-store',
           headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
@@ -1392,16 +1395,24 @@
         syncFromCloud();
       }
 
+      let pendingForceSync = false;
+      let syncEpoch = 0;
+
       async function syncFromCloud(force = false) {
         if (!currentUser) return;
-        if (isSyncing && !force) return;
+        if (isSyncing) {
+          if (force) pendingForceSync = true;
+          return;
+        }
         isSyncing = true;
+        const myEpoch = ++syncEpoch;
         try {
           const [catRes, recRes, shopRes] = await Promise.all([
             apiFetch('/categories'),
             apiFetch('/recipes'),
             apiFetch('/shopping').catch(() => null)
           ]);
+          if (myEpoch !== syncEpoch) return;
           if (Array.isArray(catRes.categories)) categories = catRes.categories;
           if (Array.isArray(recRes.recipes)) recipes = recRes.recipes;
 
@@ -1436,6 +1447,10 @@
           console.warn('Sync error:', err);
         } finally {
           isSyncing = false;
+          if (pendingForceSync) {
+            pendingForceSync = false;
+            syncFromCloud(false).catch(() => {});
+          }
         }
       }
 
@@ -2384,7 +2399,7 @@
           if (!confirm(`Удалить рецепт «${r.title}»?`)) return;
           try {
             await apiFetch('/recipes/' + encodeURIComponent(id), { method: 'DELETE' });
-            recipes = recipes.filter((x) => String(x.id) !== String(id));
+            syncEpoch++; recipes = recipes.filter((x) => String(x.id) !== String(id));
             closeModal('detailModal');
             renderAll();
             if (!$('viewMealPlan').classList.contains('hidden')) renderMealPlan();
@@ -2514,7 +2529,7 @@
             });
             saveLocalNutrition(editingRecipeId, nutrition);
             const idx = recipes.findIndex((x) => String(x.id) === String(editingRecipeId));
-            if (idx !== -1) recipes[idx] = { ...recipes[idx], ...updatedObj };
+            syncEpoch++; if (idx !== -1) recipes[idx] = { ...recipes[idx], ...updatedObj };
             else recipes.unshift(updatedObj);
             const idToOpen = editingRecipeId;
             closeModal('addRecipeModal');
@@ -2531,7 +2546,7 @@
               body: JSON.stringify(newObj)
             });
             saveLocalNutrition(newId, nutrition);
-            recipes.unshift(newObj);
+            syncEpoch++; recipes.unshift(newObj);
             if (activeDraftId) {
               drafts = drafts.filter((x) => x.id !== activeDraftId);
               saveJSON(draftsKey(), drafts);
@@ -3251,6 +3266,11 @@
           updateMpSyncBadge();
         }
       });
+      setInterval(() => {
+        if (currentUser && document.visibilityState === 'visible' && navigator.onLine !== false) {
+          syncFromCloud(false).catch(() => {});
+        }
+      }, 30000);
 
       // PWA Service Worker registration & auto-reload on update
       if ('serviceWorker' in navigator) {
