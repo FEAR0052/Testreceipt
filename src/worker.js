@@ -1,7 +1,7 @@
 /**
  * Cloudflare Worker backend for Recipes PWA (iOS 26 Botanical Glass)
  * Auth: email + password (PBKDF2-SHA256 via Web Crypto) + D1 sessions (HttpOnly cookie)
- * Strict isolation: every category and recipe belongs to a specific user_id.
+ * Web Push + Durable Objects (TimerScheduler) for background recipe timers.
  */
 
 const SESSION_COOKIE = 'rb_session';
@@ -179,6 +179,167 @@ async function seedDefaultCategoriesForUser(env, userId) {
   await env.DB.batch(stmts);
 }
 
+// --- WEB PUSH (VAPID + aes128gcm via Web Crypto) ---
+function b64UrlToBytes(b64url) {
+  const b64 = String(b64url).replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(b64url.length / 4) * 4, '=');
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function bytesToB64Url(bytes) {
+  let bin = '';
+  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  for (let i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function concatBytes(...arrays) {
+  const total = arrays.reduce((acc, a) => acc + a.length, 0);
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const a of arrays) { out.set(a, off); off += a.length; }
+  return out;
+}
+
+async function importVapidPrivateKey(publicKeyB64Url, privateKeyB64Url) {
+  const pub = b64UrlToBytes(publicKeyB64Url);
+  const x = bytesToB64Url(pub.slice(1, 33));
+  const y = bytesToB64Url(pub.slice(33, 65));
+  return crypto.subtle.importKey(
+    'jwk',
+    { kty: 'EC', crv: 'P-256', x, y, d: privateKeyB64Url, ext: true },
+    { name: 'ECDSA', namedCurve: 'P-256' },
+    false,
+    ['sign']
+  );
+}
+
+async function createVapidAuthHeader(endpoint, env) {
+  const aud = new URL(endpoint).origin;
+  const exp = Math.floor(Date.now() / 1000) + 12 * 3600;
+  const header = bytesToB64Url(new TextEncoder().encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
+  const payload = bytesToB64Url(new TextEncoder().encode(JSON.stringify({
+    aud,
+    exp,
+    sub: env.VAPID_SUBJECT || 'mailto:admin@example.com'
+  })));
+  const unsigned = `${header}.${payload}`;
+  const key = await importVapidPrivateKey(env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
+  const sig = await crypto.subtle.sign(
+    { name: 'ECDSA', hash: 'SHA-256' },
+    key,
+    new TextEncoder().encode(unsigned)
+  );
+  const jwt = `${unsigned}.${bytesToB64Url(new Uint8Array(sig))}`;
+  return `vapid t=${jwt}, k=${env.VAPID_PUBLIC_KEY}`;
+}
+
+async function hkdf(salt, ikm, info, len) {
+  const key = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'HKDF', hash: 'SHA-256', salt, info },
+    key,
+    len * 8
+  );
+  return new Uint8Array(bits);
+}
+
+async function encryptPushPayload(sub, payloadJson) {
+  const plaintext = new TextEncoder().encode(payloadJson);
+  const clientPub = b64UrlToBytes(sub.p256dh);
+  const clientAuth = b64UrlToBytes(sub.auth);
+
+  const localKeyPair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const localPubRaw = new Uint8Array(await crypto.subtle.exportKey('raw', localKeyPair.publicKey));
+  const clientKey = await crypto.subtle.importKey('raw', clientPub, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const sharedSecret = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: clientKey }, localKeyPair.privateKey, 256));
+
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const keyInfo = concatBytes(new TextEncoder().encode('WebPush: info\0'), clientPub, localPubRaw);
+  const ikm = await hkdf(clientAuth, sharedSecret, keyInfo, 32);
+  const cek = await hkdf(salt, ikm, new TextEncoder().encode('Content-Encoding: aes128gcm\0'), 16);
+  const nonce = await hkdf(salt, ikm, new TextEncoder().encode('Content-Encoding: nonce\0'), 12);
+
+  const padded = concatBytes(plaintext, new Uint8Array([2]));
+  const aesKey = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, aesKey, padded));
+
+  const rs = new Uint8Array(4);
+  new DataView(rs.buffer).setUint32(0, 4096, false);
+  const idLen = new Uint8Array([localPubRaw.length]);
+  return concatBytes(salt, rs, idLen, localPubRaw, cipher);
+}
+
+async function sendWebPushToUser(env, userId, payload) {
+  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return;
+  const { results } = await env.DB.prepare(
+    `SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ?`
+  ).bind(userId).all();
+
+  for (const sub of results || []) {
+    try {
+      const encrypted = await encryptPushPayload(sub, JSON.stringify(payload));
+      const authHeader = await createVapidAuthHeader(sub.endpoint, env);
+      const res = await fetch(sub.endpoint, {
+        method: 'POST',
+        headers: {
+          'Authorization': authHeader,
+          'Content-Encoding': 'aes128gcm',
+          'Content-Type': 'application/octet-stream',
+          'TTL': '300',
+          'Urgency': 'high'
+        },
+        body: encrypted
+      });
+      if (res.status === 404 || res.status === 410) {
+        await env.DB.prepare(`DELETE FROM push_subscriptions WHERE id = ?`).bind(sub.id).run();
+      }
+    } catch (e) {
+      console.warn('Web push send error:', e);
+    }
+  }
+}
+
+export class TimerScheduler {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (request.method === 'POST' && url.pathname === '/schedule') {
+      const data = await request.json();
+      const record = { ...data, status: 'scheduled' };
+      await this.ctx.storage.put('timer', record);
+      await this.ctx.storage.setAlarm(Number(record.endAt));
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }
+    if (request.method === 'DELETE' && url.pathname === '/cancel') {
+      await this.ctx.storage.delete('timer');
+      await this.ctx.storage.deleteAlarm();
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }
+    return new Response('Not found', { status: 404 });
+  }
+
+  async alarm() {
+    const timer = await this.ctx.storage.get('timer');
+    if (!timer || timer.status !== 'scheduled') return;
+    timer.status = 'sent';
+    await this.ctx.storage.put('timer', timer);
+
+    await sendWebPushToUser(this.env, timer.userId, {
+      title: timer.title || 'Книга рецептов',
+      body: timer.body || 'Таймер завершён!',
+      timerId: timer.timerId || null,
+      recipeId: timer.recipeId || null
+    });
+  }
+}
+
 async function handleShoppingList(env, user, request) {
   const { results } = await env.DB.prepare(
     `SELECT id, text, source, done, created_at, updated_at
@@ -314,8 +475,11 @@ export default {
       }
 
       try {
+        if (path === '/api/push/vapid-public-key' && method === 'GET') {
+          return json({ publicKey: env.VAPID_PUBLIC_KEY || '' }, 200, {}, request);
+        }
+
         // --- AUTH ROUTES ---
-        // POST /api/auth/register
         if (path === '/api/auth/register' && method === 'POST') {
           const b = await request.json();
           const email = String(b.email || '').trim().toLowerCase();
@@ -354,7 +518,6 @@ export default {
           );
         }
 
-        // POST /api/auth/login
         if (path === '/api/auth/login' && method === 'POST') {
           const b = await request.json();
           const email = String(b.email || '').trim().toLowerCase();
@@ -384,7 +547,6 @@ export default {
           );
         }
 
-        // POST /api/auth/logout
         if (path === '/api/auth/logout' && method === 'POST') {
           const cookies = parseCookies(request.headers.get('Cookie') || '');
           const rawToken = cookies[SESSION_COOKIE];
@@ -396,7 +558,6 @@ export default {
           return json({ ok: true }, 200, { 'Set-Cookie': clearCookie }, request);
         }
 
-        // GET /api/auth/me
         if (path === '/api/auth/me' && method === 'GET') {
           const user = await getSessionUser(request, env);
           if (!user) {
@@ -405,28 +566,75 @@ export default {
           return json({ user: { id: user.id, email: user.email, display_name: user.display_name } }, 200, {}, request);
         }
 
-        // --- PROTECTED ROUTES (require logged-in user) ---
+        // --- PROTECTED ROUTES ---
         const user = await getSessionUser(request, env);
         if (!user) {
           return json({ error: 'Требуется авторизация' }, 401, {}, request);
         }
 
+        // --- PUSH & TIMERS ROUTES ---
+        if (path === '/api/push/subscribe' && method === 'POST') {
+          const b = await request.json().catch(() => ({}));
+          const endpoint = String(b.endpoint || '').trim();
+          const p256dh = String(b.keys?.p256dh || '').trim();
+          const auth = String(b.keys?.auth || '').trim();
+          if (!endpoint || !p256dh || !auth) {
+            return json({ error: 'Invalid subscription' }, 400, {}, request);
+          }
+          const id = 'ps_' + (await sha256Hex(`${user.id}:${endpoint}`)).slice(0, 24);
+          await env.DB.prepare(
+            `INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh, auth, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?)
+             ON CONFLICT(endpoint) DO UPDATE SET
+               user_id = excluded.user_id,
+               p256dh = excluded.p256dh,
+               auth = excluded.auth,
+               updated_at = excluded.updated_at`
+          ).bind(id, user.id, endpoint, p256dh, auth, Date.now()).run();
+          return json({ ok: true }, 200, {}, request);
+        }
+
+        if (path === '/api/timers/schedule' && method === 'POST') {
+          if (!env.TIMER_SCHEDULER) {
+            return json({ error: 'Durable Object binding missing' }, 500, {}, request);
+          }
+          const b = await request.json().catch(() => ({}));
+          const timerId = String(b.timerId || '').trim();
+          const endAt = Number(b.endAt || 0);
+          if (!timerId || !Number.isFinite(endAt) || endAt <= Date.now()) {
+            return json({ error: 'Invalid timer payload' }, 400, {}, request);
+          }
+          const doId = env.TIMER_SCHEDULER.idFromName(`${user.id}:${timerId}`);
+          const stub = env.TIMER_SCHEDULER.get(doId);
+          await stub.fetch('https://timer/schedule', {
+            method: 'POST',
+            body: JSON.stringify({
+              timerId,
+              userId: user.id,
+              endAt,
+              title: String(b.title || 'Книга рецептов').slice(0, 120),
+              body: String(b.body || 'Таймер завершён!').slice(0, 240),
+              recipeId: b.recipeId ? String(b.recipeId) : null
+            })
+          });
+          return json({ ok: true }, 200, {}, request);
+        }
+
+        if (path.startsWith('/api/timers/') && method === 'DELETE') {
+          if (!env.TIMER_SCHEDULER) return json({ ok: true }, 200, {}, request);
+          const timerId = decodeURIComponent(path.slice('/api/timers/'.length));
+          const doId = env.TIMER_SCHEDULER.idFromName(`${user.id}:${timerId}`);
+          const stub = env.TIMER_SCHEDULER.get(doId);
+          await stub.fetch('https://timer/cancel', { method: 'DELETE' });
+          return json({ ok: true }, 200, {}, request);
+        }
+
         // --- SHOPPING SYNC ROUTES ---
-        if (path === '/api/shopping' && method === 'GET') {
-          return handleShoppingList(env, user, request);
-        }
-        if (path === '/api/shopping' && method === 'POST') {
-          return handleShoppingUpsert(request, env, user);
-        }
-        if (path === '/api/shopping/bulk' && method === 'POST') {
-          return handleShoppingBulkAdd(request, env, user);
-        }
-        if (path === '/api/shopping/done' && method === 'DELETE') {
-          return handleShoppingDelete(env, user, null, 'done', request);
-        }
-        if (path === '/api/shopping/all' && method === 'DELETE') {
-          return handleShoppingDelete(env, user, null, 'all', request);
-        }
+        if (path === '/api/shopping' && method === 'GET') return handleShoppingList(env, user, request);
+        if (path === '/api/shopping' && method === 'POST') return handleShoppingUpsert(request, env, user);
+        if (path === '/api/shopping/bulk' && method === 'POST') return handleShoppingBulkAdd(request, env, user);
+        if (path === '/api/shopping/done' && method === 'DELETE') return handleShoppingDelete(env, user, null, 'done', request);
+        if (path === '/api/shopping/all' && method === 'DELETE') return handleShoppingDelete(env, user, null, 'all', request);
         if (path.startsWith('/api/shopping/') && method === 'DELETE') {
           const id = decodeURIComponent(path.slice('/api/shopping/'.length));
           return handleShoppingDelete(env, user, id, 'one', request);
@@ -435,15 +643,9 @@ export default {
         // --- MEAL PLAN SYNC ROUTES ---
         if (path === '/api/meal-plan' && method === 'GET') {
           const row = await env.DB.prepare(
-            `SELECT meal_plan, updated_at
-             FROM user_meal_plans
-             WHERE user_id = ?`
+            `SELECT meal_plan, updated_at FROM user_meal_plans WHERE user_id = ?`
           ).bind(user.id).first();
-
-          if (!row) {
-            return json({ meal_plan: {}, updated_at: 0 }, 200, {}, request);
-          }
-
+          if (!row) return json({ meal_plan: {}, updated_at: 0 }, 200, {}, request);
           return json({
             meal_plan: safeParseMealPlan(row.meal_plan),
             updated_at: Number(row.updated_at) || 0
@@ -454,20 +656,15 @@ export default {
           const b = await request.json().catch(() => ({}));
           const incomingPlan = sanitizeMealPlan(b?.meal_plan ?? b?.mealPlan);
           const clientTs = Number(b?.updated_at ?? b?.updatedAt) || Date.now();
-
           const existing = await env.DB.prepare(
-            `SELECT meal_plan, updated_at
-             FROM user_meal_plans
-             WHERE user_id = ?`
+            `SELECT meal_plan, updated_at FROM user_meal_plans WHERE user_id = ?`
           ).bind(user.id).first();
-
           if (existing && Number(existing.updated_at) > clientTs) {
             return json({
               meal_plan: safeParseMealPlan(existing.meal_plan),
               updated_at: Number(existing.updated_at) || 0
             }, 200, {}, request);
           }
-
           const updatedAt = Math.max(clientTs, Date.now());
           await env.DB.prepare(
             `INSERT INTO user_meal_plans (user_id, meal_plan, updated_at)
@@ -476,33 +673,21 @@ export default {
                meal_plan = excluded.meal_plan,
                updated_at = excluded.updated_at`
           ).bind(user.id, JSON.stringify(incomingPlan), updatedAt).run();
+          return json({ meal_plan: incomingPlan, updated_at: updatedAt }, 200, {}, request);
+        }
 
+        // --- CATEGORIES ---
+        if (path === '/api/categories' && method === 'GET') {
+          const { results } = await env.DB.prepare(
+            `SELECT id, name, emoji, is_system FROM categories WHERE user_id = ? ORDER BY is_system DESC, created_at ASC`
+          ).bind(user.id).all();
           return json({
-            meal_plan: incomingPlan,
-            updated_at: updatedAt
+            categories: (results || []).map((row) => ({
+              id: row.id, name: row.name, emoji: row.emoji || '🍽️', system: Boolean(row.is_system)
+            }))
           }, 200, {}, request);
         }
 
-        // GET /api/categories
-        if (path === '/api/categories' && method === 'GET') {
-          const { results } = await env.DB.prepare(
-            `SELECT id, name, emoji, is_system
-             FROM categories
-             WHERE user_id = ?
-             ORDER BY is_system DESC, created_at ASC`
-          ).bind(user.id).all();
-
-          const categories = (results || []).map((row) => ({
-            id: row.id,
-            name: row.name,
-            emoji: row.emoji || '🍽️',
-            system: Boolean(row.is_system)
-          }));
-
-          return json({ categories }, 200, {}, request);
-        }
-
-        // POST /api/categories
         if (path === '/api/categories' && method === 'POST') {
           const b = await request.json();
           const name = String(b.name || '').trim();
@@ -511,55 +696,35 @@ export default {
           const emoji = String(b.emoji || '🍽️').trim();
           const isSystem = b.system ? 1 : 0;
           const now = Math.floor(Date.now() / 1000);
-
           await env.DB.prepare(
-            `INSERT OR REPLACE INTO categories (user_id, id, name, emoji, is_system, created_at)
-             VALUES (?, ?, ?, ?, ?, ?)`
+            `INSERT OR REPLACE INTO categories (user_id, id, name, emoji, is_system, created_at) VALUES (?, ?, ?, ?, ?, ?)`
           ).bind(user.id, id, name, emoji, isSystem, now).run();
-
           return json({ id, name, emoji, system: Boolean(isSystem) }, 201, {}, request);
         }
 
-        // DELETE /api/categories/:id
         if (path.startsWith('/api/categories/') && method === 'DELETE') {
           const id = decodeURIComponent(path.slice('/api/categories/'.length));
           if (!id) return json({ error: 'Invalid id' }, 400, {}, request);
-
-          await env.DB.prepare(
-            `DELETE FROM categories WHERE user_id = ? AND id = ?`
-          ).bind(user.id, id).run();
-          await env.DB.prepare(
-            `UPDATE recipes SET category = 'main' WHERE user_id = ? AND category = ?`
-          ).bind(user.id, id).run();
-
+          await env.DB.prepare(`DELETE FROM categories WHERE user_id = ? AND id = ?`).bind(user.id, id).run();
+          await env.DB.prepare(`UPDATE recipes SET category = 'main' WHERE user_id = ? AND category = ?`).bind(user.id, id).run();
           return json({ ok: true }, 200, {}, request);
         }
 
-        // GET /api/recipes
+        // --- RECIPES ---
         if (path === '/api/recipes' && method === 'GET') {
           const { results } = await env.DB.prepare(
-            `SELECT id, title, category, time, difficulty, photo, ingredients, steps, updated_at
-             FROM recipes
-             WHERE user_id = ?
-             ORDER BY updated_at DESC`
+            `SELECT id, title, category, time, difficulty, photo, ingredients, steps, updated_at FROM recipes WHERE user_id = ? ORDER BY updated_at DESC`
           ).bind(user.id).all();
-
-          const recipes = (results || []).map((row) => ({
-            id: row.id,
-            title: row.title,
-            category: row.category || 'main',
-            time: row.time || '30 мин',
-            difficulty: row.difficulty || 'Средне',
-            photo: row.photo || '',
-            ingredients: safeParseArray(row.ingredients),
-            steps: safeParseArray(row.steps),
-            updated_at: row.updated_at || 0
-          }));
-
-          return json({ recipes }, 200, {}, request);
+          return json({
+            recipes: (results || []).map((row) => ({
+              id: row.id, title: row.title, category: row.category || 'main',
+              time: row.time || '30 мин', difficulty: row.difficulty || 'Средне',
+              photo: row.photo || '', ingredients: safeParseArray(row.ingredients),
+              steps: safeParseArray(row.steps), updated_at: row.updated_at || 0
+            }))
+          }, 200, {}, request);
         }
 
-        // POST /api/recipes
         if (path === '/api/recipes' && method === 'POST') {
           const b = await request.json();
           const title = String(b.title || '').trim();
@@ -572,22 +737,13 @@ export default {
           const ingredients = Array.isArray(b.ingredients) ? b.ingredients : [];
           const steps = Array.isArray(b.steps) ? b.steps : [];
           const now = Math.floor(Date.now() / 1000);
-
           await env.DB.prepare(
-            `INSERT OR REPLACE INTO recipes
-             (user_id, id, title, category, time, difficulty, photo, ingredients, steps, updated_at)
+            `INSERT OR REPLACE INTO recipes (user_id, id, title, category, time, difficulty, photo, ingredients, steps, updated_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-          ).bind(
-            user.id, id, title, category, time, difficulty, photo,
-            JSON.stringify(ingredients), JSON.stringify(steps), now
-          ).run();
-
-          return json({
-            id, title, category, time, difficulty, photo, ingredients, steps, updated_at: now
-          }, 201, {}, request);
+          ).bind(user.id, id, title, category, time, difficulty, photo, JSON.stringify(ingredients), JSON.stringify(steps), now).run();
+          return json({ id, title, category, time, difficulty, photo, ingredients, steps, updated_at: now }, 201, {}, request);
         }
 
-        // PUT /api/recipes/:id
         if (path.startsWith('/api/recipes/') && method === 'PUT') {
           const id = decodeURIComponent(path.slice('/api/recipes/'.length));
           const b = await request.json();
@@ -600,29 +756,17 @@ export default {
           const ingredients = Array.isArray(b.ingredients) ? b.ingredients : [];
           const steps = Array.isArray(b.steps) ? b.steps : [];
           const now = Math.floor(Date.now() / 1000);
-
           const res = await env.DB.prepare(
-            `UPDATE recipes
-             SET title = ?, category = ?, time = ?, difficulty = ?, photo = ?, ingredients = ?, steps = ?, updated_at = ?
+            `UPDATE recipes SET title = ?, category = ?, time = ?, difficulty = ?, photo = ?, ingredients = ?, steps = ?, updated_at = ?
              WHERE user_id = ? AND id = ?`
-          ).bind(
-            title, category, time, difficulty, photo,
-            JSON.stringify(ingredients), JSON.stringify(steps), now, user.id, id
-          ).run();
-
-          return json({
-            id, title, category, time, difficulty, photo, ingredients, steps, updated_at: now,
-            updated: Boolean(res?.meta?.changes)
-          }, 200, {}, request);
+          ).bind(title, category, time, difficulty, photo, JSON.stringify(ingredients), JSON.stringify(steps), now, user.id, id).run();
+          return json({ id, title, category, time, difficulty, photo, ingredients, steps, updated_at: now, updated: Boolean(res?.meta?.changes) }, 200, {}, request);
         }
 
-        // DELETE /api/recipes/:id
         if (path.startsWith('/api/recipes/') && method === 'DELETE') {
           const id = decodeURIComponent(path.slice('/api/recipes/'.length));
           if (!id) return json({ error: 'Invalid id' }, 400, {}, request);
-          const res = await env.DB.prepare(
-            `DELETE FROM recipes WHERE user_id = ? AND id = ?`
-          ).bind(user.id, id).run();
+          const res = await env.DB.prepare(`DELETE FROM recipes WHERE user_id = ? AND id = ?`).bind(user.id, id).run();
           return json({ ok: true, deleted: Boolean(res?.meta?.changes) }, 200, {}, request);
         }
 
@@ -632,7 +776,6 @@ export default {
       }
     }
 
-    // --- Static assets fallback ---
     return env.ASSETS.fetch(request);
   }
 };
