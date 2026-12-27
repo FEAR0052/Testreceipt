@@ -1,4 +1,4 @@
-const CACHE_NAME = 'recipes-tg-glass-v6';
+const CACHE_NAME = 'recipes-tg-glass-v7';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {

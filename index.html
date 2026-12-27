@@ -1308,14 +1308,104 @@
       function draftsKey() { return currentUser ? 'rb_drafts_' + currentUser.id : 'rb_drafts_guest'; }
       function favoritesKey() { return currentUser ? 'rb_favorites_' + currentUser.id : 'rb_favorites_guest'; }
       let favorites = [];
+      function favoritesMetaKey() { return currentUser ? 'rb_favorites_meta_' + currentUser.id : 'rb_favorites_meta_guest'; }
+      let favDirty = false;
+      let favSyncTimer = null;
+      let favMigrationNeeded = false;
+
+      function getFavoritesMeta() {
+        const meta = loadJSON(favoritesMetaKey(), { updatedAt: 0, dirty: false });
+        return { updatedAt: Number(meta?.updatedAt) || 0, dirty: !!meta?.dirty };
+      }
+
+      function setFavoritesMeta(next) {
+        saveJSON(favoritesMetaKey(), { updatedAt: Number(next?.updatedAt) || 0, dirty: !!next?.dirty });
+      }
 
       function isFavorite(recipeId) {
         return favorites.includes(String(recipeId));
       }
 
-      function saveFavorites() {
+      function saveFavorites(options = {}) {
+        favorites = Array.from(new Set((favorites || []).map(String).filter(Boolean)));
         saveJSON(favoritesKey(), favorites);
         updateFavBadge();
+        if (!options.fromCloud) {
+          const nowTs = Date.now();
+          favDirty = true;
+          setFavoritesMeta({ updatedAt: nowTs, dirty: true });
+          if (currentUser) {
+            if (options.immediate) pushFavoritesToCloud();
+            else {
+              clearTimeout(favSyncTimer);
+              favSyncTimer = setTimeout(() => { pushFavoritesToCloud(); }, 600);
+            }
+          }
+        }
+      }
+
+      async function pushFavoritesToCloud() {
+        if (!currentUser || favMigrationNeeded) return;
+        clearTimeout(favSyncTimer);
+        favSyncTimer = null;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+        const meta = getFavoritesMeta();
+        const payload = { favorites, updated_at: meta.updatedAt || Date.now() };
+        try {
+          const res = await apiFetch('/favorites', { method: 'PUT', body: JSON.stringify(payload) });
+          if (res && res.migration_needed) { favMigrationNeeded = true; return; }
+          if (res && Array.isArray(res.favorites)) {
+            favorites = res.favorites.map(String);
+            saveJSON(favoritesKey(), favorites);
+            updateFavBadge();
+          }
+          favDirty = false;
+          setFavoritesMeta({ updatedAt: Number(res?.updated_at) || payload.updated_at, dirty: false });
+        } catch (err) {
+          console.warn('Favorites push error:', err);
+        }
+      }
+
+      async function syncFavoritesFromCloud() {
+        if (!currentUser || favMigrationNeeded) return;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+        const meta = getFavoritesMeta();
+        favDirty = meta.dirty;
+        try {
+          const res = await apiFetch('/favorites').catch(() => null);
+          if (!res) return;
+          if (res.migration_needed) { favMigrationNeeded = true; return; }
+          const remoteIds = Array.isArray(res.favorites) ? res.favorites.map(String) : [];
+          const remoteTs = Number(res.updated_at) || 0;
+
+          if (meta.dirty && meta.updatedAt > remoteTs) {
+            await pushFavoritesToCloud();
+            return;
+          }
+
+          if (remoteIds.length > 0) {
+            if (meta.dirty && remoteTs > 0) {
+              favorites = Array.from(new Set([...favorites, ...remoteIds]));
+              saveJSON(favoritesKey(), favorites);
+              updateFavBadge();
+              await pushFavoritesToCloud();
+            } else {
+              favorites = remoteIds;
+              saveJSON(favoritesKey(), favorites);
+              updateFavBadge();
+              favDirty = false;
+              setFavoritesMeta({ updatedAt: remoteTs || Date.now(), dirty: false });
+            }
+          } else if (favorites.length > 0 && !meta.dirty) {
+            await pushFavoritesToCloud();
+          } else {
+            favDirty = false;
+            setFavoritesMeta({ updatedAt: remoteTs, dirty: false });
+          }
+          renderAll();
+        } catch (err) {
+          console.warn('Favorites pull error:', err);
+        }
       }
 
       function updateFavBadge() {
@@ -1621,6 +1711,10 @@
         mpSyncStatus = 'local';
         clearTimeout(mpSyncTimer);
         mpSyncTimer = null;
+        clearTimeout(favSyncTimer);
+        favSyncTimer = null;
+        favDirty = false;
+        favMigrationNeeded = false;
         activeDraftId = null;
         $('appShell').classList.add('hidden');
         $('tabBar').classList.add('hidden');
@@ -1635,6 +1729,8 @@
         $('profileName').textContent = user.display_name || user.email.split('@')[0];
         $('profileEmail').textContent = user.email;
         favorites = loadJSON(favoritesKey(), []).map(String);
+        favDirty = !!getFavoritesMeta().dirty;
+        favMigrationNeeded = false;
         updateFavBadge();
         shopping = loadJSON(shopKey(), []);
         drafts = loadJSON(draftsKey(), []);
@@ -1702,7 +1798,7 @@
             }
           }
 
-          await syncMealPlanFromCloud();
+          await Promise.all([syncMealPlanFromCloud(), syncFavoritesFromCloud()]);
           renderAll();
           if (!$('viewShopping').classList.contains('hidden')) renderShopping();
         } catch (err) {
@@ -3746,8 +3842,9 @@
             }
           }
           if (currentUser) { flushMutationQueue().catch(() => {}); syncFromCloud(); }
-        } else if (document.visibilityState === 'hidden' && currentUser && mpDirty) {
-          pushMealPlanToCloud();
+        } else if (document.visibilityState === 'hidden' && currentUser) {
+          if (mpDirty) pushMealPlanToCloud();
+          if (favDirty) pushFavoritesToCloud();
         }
       });
       window.addEventListener('online', () => {
@@ -3755,6 +3852,8 @@
           flushMutationQueue().then(() => syncFromCloud(true)).catch(() => {});
           if (mpDirty) pushMealPlanToCloud();
           else syncMealPlanFromCloud();
+          if (favDirty) pushFavoritesToCloud();
+          else syncFavoritesFromCloud();
         }
       });
       window.addEventListener('offline', () => {

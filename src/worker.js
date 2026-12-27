@@ -675,6 +675,57 @@ export default {
           return json({ meal_plan: incomingPlan, updated_at: updatedAt }, 200, {}, request);
         }
 
+        // --- FAVORITES SYNC ROUTES ---
+        if (path === '/api/favorites' && method === 'GET') {
+          try {
+            const row = await env.DB.prepare(
+              `SELECT recipe_ids, updated_at FROM user_favorites WHERE user_id = ?`
+            ).bind(user.id).first();
+            if (!row) return json({ favorites: [], updated_at: 0 }, 200, {}, request);
+            const ids = safeParseArray(row.recipe_ids).map(String);
+            return json({ favorites: ids, updated_at: Number(row.updated_at) || 0 }, 200, {}, request);
+          } catch (e) {
+            const msg = String(e && e.message || '');
+            if (msg.includes('no such table: user_favorites')) {
+              return json({ favorites: [], updated_at: 0, migration_needed: true }, 200, {}, request);
+            }
+            throw e;
+          }
+        }
+
+        if (path === '/api/favorites' && method === 'PUT') {
+          const b = await request.json().catch(() => ({}));
+          const rawIds = Array.isArray(b?.favorites) ? b.favorites : [];
+          const incomingIds = Array.from(new Set(rawIds.map((x) => String(x || '').trim()).filter(Boolean))).slice(0, 1000);
+          const clientTs = Number(b?.updated_at ?? b?.updatedAt) || Date.now();
+          try {
+            const existing = await env.DB.prepare(
+              `SELECT recipe_ids, updated_at FROM user_favorites WHERE user_id = ?`
+            ).bind(user.id).first();
+            if (existing && Number(existing.updated_at) > clientTs) {
+              return json({
+                favorites: safeParseArray(existing.recipe_ids).map(String),
+                updated_at: Number(existing.updated_at) || 0
+              }, 200, {}, request);
+            }
+            const updatedAt = Math.max(clientTs, Date.now());
+            await env.DB.prepare(
+              `INSERT INTO user_favorites (user_id, recipe_ids, updated_at)
+               VALUES (?, ?, ?)
+               ON CONFLICT(user_id) DO UPDATE SET
+                 recipe_ids = excluded.recipe_ids,
+                 updated_at = excluded.updated_at`
+            ).bind(user.id, JSON.stringify(incomingIds), updatedAt).run();
+            return json({ favorites: incomingIds, updated_at: updatedAt }, 200, {}, request);
+          } catch (e) {
+            const msg = String(e && e.message || '');
+            if (msg.includes('no such table: user_favorites')) {
+              return json({ favorites: incomingIds, updated_at: clientTs, migration_needed: true }, 200, {}, request);
+            }
+            throw e;
+          }
+        }
+
         // --- CATEGORIES ---
         if (path === '/api/categories' && method === 'GET') {
           const { results } = await env.DB.prepare(
