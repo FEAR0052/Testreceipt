@@ -624,7 +624,10 @@ export default {
           const timerId = decodeURIComponent(path.slice('/api/timers/'.length));
           const doId = env.TIMER_SCHEDULER.idFromName(`${user.id}:${timerId}`);
           const stub = env.TIMER_SCHEDULER.get(doId);
-          await stub.fetch('https://timer/cancel', { method: 'DELETE' });
+          const cancelRes = await stub.fetch('https://timer/cancel', { method: 'DELETE' });
+          if (!cancelRes.ok) {
+            return json({ error: 'Failed to cancel timer' }, cancelRes.status, {}, request);
+          }
           return json({ ok: true }, 200, {}, request);
         }
 
