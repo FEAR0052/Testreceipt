@@ -1052,8 +1052,8 @@
         </div>
         <div class="form-row-2">
           <div class="form-group">
-            <label class="form-label" for="rCategory">Категория</label>
-            <select id="rCategory" class="input-field"></select>
+            <label class="form-label" for="rCategory">Категория *</label>
+            <select id="rCategory" class="input-field" required></select>
           </div>
           <div class="form-group">
             <label class="form-label" for="rTime">Время</label>
@@ -1986,7 +1986,7 @@
         const grid = $('categoriesGrid');
         const parts = categories.map((cat) => {
           const count = recipes.filter((r) => r.category === cat.id).length;
-          const delBtn = !cat.system ? `<button type="button" class="cat-card-del" data-del-cat="${esc(cat.id)}">✕</button>` : '';
+          const delBtn = (!cat.system && cat.id !== 'main') ? `<button type="button" class="cat-card-del" data-del-cat="${esc(cat.id)}">✕</button>` : '';
           return `
             <div class="cat-card ${activeCategory === cat.id ? 'active' : ''}" data-cat="${esc(cat.id)}">
               ${delBtn}
@@ -2006,7 +2006,11 @@
           });
         });
         $('openAddCatBtn').addEventListener('click', () => { renderEmojiPicker(); $('catNameInput').value = ''; openModal('addCategoryModal'); });
-        $('rCategory').innerHTML = categories.map((c) => `<option value="${esc(c.id)}">${esc(c.emoji)} ${esc(c.name)}</option>`).join('');
+        const catSelect = $('rCategory');
+        const prevCatVal = catSelect.value;
+        catSelect.innerHTML = categories.map((c) => `<option value="${esc(c.id)}">${esc(c.emoji)} ${esc(c.name)}</option>`).join('');
+        const defaultMainCat = categories.find((c) => c.id === 'main' || c.name === 'Второе')?.id || categories[0]?.id || '';
+        catSelect.value = categories.some((c) => c.id === prevCatVal) ? prevCatVal : defaultMainCat;
       }
 
       async function deleteCategory(catId) {
@@ -2749,6 +2753,8 @@
         addDynamicRow('ingFieldsList', 'Например, Яйца — 2 шт');
         addDynamicRow('ingFieldsList', 'Например, Молоко — 100 мл');
         addDynamicRow('stepFieldsList', 'Опишите шаг приготовления...');
+        const defaultMainCat = categories.find((c) => c.id === 'main' || c.name === 'Второе')?.id || categories[0]?.id || '';
+        if (defaultMainCat) $('rCategory').value = defaultMainCat;
       }
 
       function openEditRecipeForm(r) {
@@ -2814,13 +2820,13 @@
       $('addRecipeForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const title = $('rTitle').value.trim();
-        const category = $('rCategory').value || 'main';
+        const category = $('rCategory').value;
         const time = $('rTime').value.trim() || '30 мин';
         const difficulty = $('rDifficulty').value;
         const photo = uploadedPhotoData || $('rPhotoUrl').value.trim() || makeSvgFood('#b9d9be', '#eef2ec', '🍽️');
         const ingredients = Array.from($('ingFieldsList').querySelectorAll('input')).map((i) => i.value.trim()).filter(Boolean);
         const steps = Array.from($('stepFieldsList').querySelectorAll('input')).map((i) => i.value.trim()).filter(Boolean);
-        if (!title || !ingredients.length || !steps.length) { showToast('Заполните название, продукты и шаги'); return; }
+        if (!title || !category || !ingredients.length || !steps.length) { showToast('Заполните название, категорию, продукты и шаги'); return; }
 
         const parseNum = (id) => {
           const v = $(id).value.trim();

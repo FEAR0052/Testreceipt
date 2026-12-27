@@ -165,10 +165,9 @@ async function seedDefaultCategoriesForUser(env, userId) {
   const now = Math.floor(Date.now() / 1000);
   const defaults = [
     ['breakfast', 'Завтраки', '🥞', 1],
-    ['main', 'Основные', '🍝', 1],
-    ['salads', 'Салаты', '🥗', 1],
-    ['desserts', 'Десерты', '🍰', 1],
-    ['drinks', 'Напитки', '🧋', 1]
+    ['soups', 'Супы', '🍲', 1],
+    ['main', 'Второе', '🍽️', 1],
+    ['salads', 'Салаты', '🥗', 1]
   ];
   const stmts = defaults.map(([id, name, emoji, isSystem]) =>
     env.DB.prepare(
@@ -705,6 +704,9 @@ export default {
         if (path.startsWith('/api/categories/') && method === 'DELETE') {
           const id = decodeURIComponent(path.slice('/api/categories/'.length));
           if (!id) return json({ error: 'Invalid id' }, 400, {}, request);
+          if (id === 'main') {
+            return json({ error: 'Категорию «Второе» удалить нельзя' }, 400, {}, request);
+          }
           await env.DB.prepare(`DELETE FROM categories WHERE user_id = ? AND id = ?`).bind(user.id, id).run();
           await env.DB.prepare(`UPDATE recipes SET category = 'main' WHERE user_id = ? AND category = ?`).bind(user.id, id).run();
           return json({ ok: true }, 200, {}, request);
@@ -730,7 +732,12 @@ export default {
           const title = String(b.title || '').trim();
           if (!title) return json({ error: 'Title is required' }, 400, {}, request);
           const id = String(b.id || ('r_' + Date.now())).trim();
-          const category = String(b.category || 'main').trim();
+          const category = String(b.category || '').trim();
+          if (!category) return json({ error: 'Категория обязательна (например, «Второе»)' }, 400, {}, request);
+          const catExists = await env.DB.prepare(
+            `SELECT id FROM categories WHERE user_id = ? AND id = ?`
+          ).bind(user.id, category).first();
+          if (!catExists) return json({ error: 'Указанная категория не найдена' }, 400, {}, request);
           const time = String(b.time || '30 мин').trim();
           const difficulty = String(b.difficulty || 'Средне').trim();
           const photo = String(b.photo || '');
@@ -749,7 +756,12 @@ export default {
           const b = await request.json();
           const title = String(b.title || '').trim();
           if (!id || !title) return json({ error: 'ID and title are required' }, 400, {}, request);
-          const category = String(b.category || 'main').trim();
+          const category = String(b.category || '').trim();
+          if (!category) return json({ error: 'Категория обязательна (например, «Второе»)' }, 400, {}, request);
+          const catExists = await env.DB.prepare(
+            `SELECT id FROM categories WHERE user_id = ? AND id = ?`
+          ).bind(user.id, category).first();
+          if (!catExists) return json({ error: 'Указанная категория не найдена' }, 400, {}, request);
           const time = String(b.time || '30 мин').trim();
           const difficulty = String(b.difficulty || 'Средне').trim();
           const photo = String(b.photo || '');
