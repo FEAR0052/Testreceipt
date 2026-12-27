@@ -164,10 +164,10 @@ async function getSessionUser(request, env) {
 async function seedDefaultCategoriesForUser(env, userId) {
   const now = Math.floor(Date.now() / 1000);
   const defaults = [
-    ['breakfast', 'Завтраки', '🥞', 1],
     ['soups', 'Супы', '🍲', 1],
     ['main', 'Второе', '🍽️', 1],
-    ['salads', 'Салаты', '🥗', 1]
+    ['salads', 'Салаты', '🥗', 1],
+    ['breakfast', 'Завтраки', '🥞', 1]
   ];
   const stmts = defaults.map(([id, name, emoji, isSystem]) =>
     env.DB.prepare(
@@ -678,7 +678,17 @@ export default {
         // --- CATEGORIES ---
         if (path === '/api/categories' && method === 'GET') {
           const { results } = await env.DB.prepare(
-            `SELECT id, name, emoji, is_system FROM categories WHERE user_id = ? ORDER BY is_system DESC, created_at ASC`
+            `SELECT id, name, emoji, is_system FROM categories
+             WHERE user_id = ?
+             ORDER BY is_system DESC,
+               CASE id
+                 WHEN 'soups' THEN 1
+                 WHEN 'main' THEN 2
+                 WHEN 'salads' THEN 3
+                 WHEN 'breakfast' THEN 4
+                 ELSE 5
+               END,
+               created_at ASC`
           ).bind(user.id).all();
           return json({
             categories: (results || []).map((row) => ({

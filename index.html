@@ -1983,8 +1983,15 @@
       }
 
       function renderCategories() {
+        const orderMap = { soups: 1, main: 2, salads: 3, breakfast: 4 };
+        const sortedCategories = [...categories].sort((a, b) => {
+          const oa = Object.prototype.hasOwnProperty.call(orderMap, a.id) ? orderMap[a.id] : 5;
+          const ob = Object.prototype.hasOwnProperty.call(orderMap, b.id) ? orderMap[b.id] : 5;
+          if (oa !== ob) return oa - ob;
+          return 0;
+        });
         const grid = $('categoriesGrid');
-        const parts = categories.map((cat) => {
+        const parts = sortedCategories.map((cat) => {
           const count = recipes.filter((r) => r.category === cat.id).length;
           const delBtn = (!cat.system && cat.id !== 'main') ? `<button type="button" class="cat-card-del" data-del-cat="${esc(cat.id)}">✕</button>` : '';
           return `
@@ -2008,7 +2015,7 @@
         $('openAddCatBtn').addEventListener('click', () => { renderEmojiPicker(); $('catNameInput').value = ''; openModal('addCategoryModal'); });
         const catSelect = $('rCategory');
         const prevCatVal = catSelect.value;
-        catSelect.innerHTML = categories.map((c) => `<option value="${esc(c.id)}">${esc(c.emoji)} ${esc(c.name)}</option>`).join('');
+        catSelect.innerHTML = sortedCategories.map((c) => `<option value="${esc(c.id)}">${esc(c.emoji)} ${esc(c.name)}</option>`).join('');
         const defaultMainCat = categories.find((c) => c.id === 'main' || c.name === 'Второе')?.id || categories[0]?.id || '';
         catSelect.value = categories.some((c) => c.id === prevCatVal) ? prevCatVal : defaultMainCat;
       }
