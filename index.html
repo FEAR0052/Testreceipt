@@ -1241,6 +1241,149 @@
       function draftsKey() { return currentUser ? 'rb_drafts_' + currentUser.id : 'rb_drafts_guest'; }
       function mealPlanKey() { return currentUser ? 'rb_mealplan_' + currentUser.id : 'rb_mealplan_guest'; }
       function mealPlanMetaKey() { return currentUser ? 'rb_mealplan_meta_' + currentUser.id : 'rb_mealplan_meta_guest'; }
+      function recipesCacheKey() { return currentUser ? 'rb_recipes_' + currentUser.id : 'rb_recipes_guest'; }
+      function categoriesCacheKey() { return currentUser ? 'rb_categories_' + currentUser.id : 'rb_categories_guest'; }
+      function mutationQueueKey() { return currentUser ? 'rb_mutation_queue_' + currentUser.id : 'rb_mutation_queue_guest'; }
+
+      let mutationQueue = [];
+      let isFlushingQueue = false;
+
+      function loadMutationQueue() {
+        const q = loadJSON(mutationQueueKey(), []);
+        mutationQueue = Array.isArray(q) ? q : [];
+        return mutationQueue;
+      }
+
+      function saveMutationQueue() {
+        saveJSON(mutationQueueKey(), mutationQueue);
+      }
+
+      function enqueueMutation(entry) {
+        loadMutationQueue();
+        const { entity, op, id, path, method, body } = entry;
+        const sid = String(id);
+
+        if (entity === 'recipe') {
+          if (op === 'create') {
+            mutationQueue = mutationQueue.filter((x) => !(x.entity === 'recipe' && String(x.id) === sid));
+            mutationQueue.push({ ...entry, id: sid, ts: Date.now(), attempts: 0 });
+          } else if (op === 'update') {
+            const pendingCreate = mutationQueue.find((x) => x.entity === 'recipe' && op === 'create' && String(x.id) === sid);
+            const idx = mutationQueue.findIndex((x) => x.entity === 'recipe' && String(x.id) === sid);
+            if (idx !== -1 && mutationQueue[idx].op === 'create') {
+              mutationQueue[idx].body = { ...mutationQueue[idx].body, ...body };
+              mutationQueue[idx].ts = Date.now();
+            } else {
+              mutationQueue = mutationQueue.filter((x) => !(x.entity === 'recipe' && x.op === 'update' && String(x.id) === sid));
+              mutationQueue.push({ ...entry, id: sid, ts: Date.now(), attempts: 0 });
+            }
+          } else if (op === 'delete') {
+            const hadCreate = mutationQueue.some((x) => x.entity === 'recipe' && x.op === 'create' && String(x.id) === sid);
+            mutationQueue = mutationQueue.filter((x) => !(x.entity === 'recipe' && String(x.id) === sid));
+            if (!hadCreate) {
+              mutationQueue.push({ ...entry, id: sid, ts: Date.now(), attempts: 0 });
+            }
+          }
+        } else if (entity === 'category') {
+          if (op === 'create') {
+            mutationQueue = mutationQueue.filter((x) => !(x.entity === 'category' && String(x.id) === sid));
+            mutationQueue.push({ ...entry, id: sid, ts: Date.now(), attempts: 0 });
+          } else if (op === 'delete') {
+            const hadCreate = mutationQueue.some((x) => x.entity === 'category' && x.op === 'create' && String(x.id) === sid);
+            mutationQueue = mutationQueue.filter((x) => !(x.entity === 'category' && String(x.id) === sid));
+            if (!hadCreate) {
+              mutationQueue.push({ ...entry, id: sid, ts: Date.now(), attempts: 0 });
+            }
+          }
+        }
+
+        saveMutationQueue();
+        saveJSON(recipesCacheKey(), recipes);
+        saveJSON(categoriesCacheKey(), categories);
+      }
+
+      function isNetworkLikeError(err) {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+        const msg = String(err && err.message || '').toLowerCase();
+        return msg.includes('failed to fetch') || msg.includes('networkerror') || msg.includes('load failed') || msg.includes('offline');
+      }
+
+      function applyPendingMutationsToState() {
+        loadMutationQueue();
+        if (!mutationQueue.length) return;
+        const recMap = new Map(recipes.map((r) => [String(r.id), { ...r }]));
+        const catMap = new Map(categories.map((c) => [String(c.id), { ...c }]));
+
+        for (const item of mutationQueue) {
+          const sid = String(item.id);
+          if (item.entity === 'recipe') {
+            if (item.op === 'create') {
+              recMap.set(sid, { ...item.body, id: sid });
+            } else if (item.op === 'update') {
+              const cur = recMap.get(sid) || { id: sid };
+              recMap.set(sid, { ...cur, ...item.body, id: sid });
+            } else if (item.op === 'delete') {
+              recMap.delete(sid);
+            }
+          } else if (item.entity === 'category') {
+            if (item.op === 'create') {
+              catMap.set(sid, { ...item.body, id: sid });
+            } else if (item.op === 'delete') {
+              catMap.delete(sid);
+            }
+          }
+        }
+
+        recipes = Array.from(recMap.values());
+        categories = Array.from(catMap.values());
+      }
+
+      async function flushMutationQueue() {
+        if (!currentUser || isFlushingQueue) return;
+        loadMutationQueue();
+        if (!mutationQueue.length) return;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+
+        isFlushingQueue = true;
+        let sentCount = 0;
+        try {
+          while (mutationQueue.length > 0) {
+            const head = mutationQueue[0];
+            try {
+              await apiFetch(head.path, {
+                method: head.method,
+                body: head.body ? JSON.stringify(head.body) : undefined
+              });
+              mutationQueue.shift();
+              saveMutationQueue();
+              sentCount++;
+            } catch (err) {
+              if (err && String(err.message || '').includes('Требуется вход')) break;
+              if (isNetworkLikeError(err)) break;
+              // 4xx/permanent server conflict: drop after 3 attempts or if 404 on DELETE
+              head.attempts = (head.attempts || 0) + 1;
+              if (head.method === 'DELETE' && String(err.message || '').includes('404')) {
+                mutationQueue.shift();
+                saveMutationQueue();
+                continue;
+              }
+              if (head.attempts >= 3) {
+                mutationQueue.shift();
+                saveMutationQueue();
+                showToast('Не удалось отправить одно из изменений');
+                continue;
+              }
+              saveMutationQueue();
+              break;
+            }
+          }
+          if (sentCount > 0) {
+            showToast(`Синхронизировано изменений: ${sentCount}`);
+          }
+        } finally {
+          isFlushingQueue = false;
+        }
+      }
 
       function getRecipeNutrition(r) {
         if (!r) return null;
@@ -1366,6 +1509,7 @@
         shopping = [];
         drafts = [];
         mealPlan = {};
+        mutationQueue = [];
         mpDirty = false;
         mpSyncStatus = 'local';
         clearTimeout(mpSyncTimer);
@@ -1386,6 +1530,10 @@
         shopping = loadJSON(shopKey(), []);
         drafts = loadJSON(draftsKey(), []);
         mealPlan = loadJSON(mealPlanKey(), {});
+        recipes = loadJSON(recipesCacheKey(), []);
+        categories = loadJSON(categoriesCacheKey(), []);
+        loadMutationQueue();
+        if (recipes.length || categories.length) renderAll();
         applyAppearance(loadJSON(appearanceKey(), appearance));
         const mpMeta = getMealPlanMeta();
         mpDirty = mpMeta.dirty;
@@ -1406,6 +1554,7 @@
         }
         isSyncing = true;
         const myEpoch = ++syncEpoch;
+        await flushMutationQueue().catch(() => {});
         try {
           const [catRes, recRes, shopRes] = await Promise.all([
             apiFetch('/categories'),
@@ -1415,6 +1564,9 @@
           if (myEpoch !== syncEpoch) return;
           if (Array.isArray(catRes.categories)) categories = catRes.categories;
           if (Array.isArray(recRes.recipes)) recipes = recRes.recipes;
+          applyPendingMutationsToState();
+          saveJSON(categoriesCacheKey(), categories);
+          saveJSON(recipesCacheKey(), recipes);
 
           if (shopRes && Array.isArray(shopRes.items)) {
             const pendingDeleted = loadDeletedIds();
@@ -1820,12 +1972,26 @@
       async function deleteCategory(catId) {
         const cat = categories.find((c) => c.id === catId);
         if (!cat || !confirm(`Удалить категорию «${cat.name}»?`)) return;
+        const path = '/categories/' + encodeURIComponent(catId);
         try {
-          await apiFetch('/categories/' + encodeURIComponent(catId), { method: 'DELETE' });
-          await syncFromCloud();
+          await apiFetch(path, { method: 'DELETE' });
+          syncEpoch++;
+          categories = categories.filter((c) => String(c.id) !== String(catId));
+          saveJSON(categoriesCacheKey(), categories);
+          renderAll();
           showToast('Категория удалена');
+          syncFromCloud(true).catch(() => {});
         } catch (err) {
-          showToast('Ошибка: ' + err.message);
+          if (isNetworkLikeError(err)) {
+            syncEpoch++;
+            categories = categories.filter((c) => String(c.id) !== String(catId));
+            if (activeCategory === catId) activeCategory = 'all';
+            enqueueMutation({ entity: 'category', op: 'delete', id: catId, path, method: 'DELETE' });
+            renderAll();
+            showToast('Категория удалена офлайн — отправится при связи');
+          } else {
+            showToast('Ошибка: ' + err.message);
+          }
         }
       }
 
@@ -1839,15 +2005,29 @@
         e.preventDefault();
         const name = $('catNameInput').value.trim();
         if (!name) return;
+        const newCat = { id: 'cat_' + Date.now(), name, emoji: selectedEmoji, system: false };
         try {
-          const newCat = { id: 'cat_' + Date.now(), name, emoji: selectedEmoji, system: false };
           await apiFetch('/categories', { method: 'POST', body: JSON.stringify(newCat) });
+          syncEpoch++;
+          categories.push(newCat);
+          saveJSON(categoriesCacheKey(), categories);
           activeCategory = newCat.id;
           closeModal('addCategoryModal');
-          await syncFromCloud();
+          renderAll();
           showToast(`Добавлена категория «${name}»`);
+          syncFromCloud(true).catch(() => {});
         } catch (err) {
-          showToast('Ошибка: ' + err.message);
+          if (isNetworkLikeError(err)) {
+            syncEpoch++;
+            categories.push(newCat);
+            activeCategory = newCat.id;
+            enqueueMutation({ entity: 'category', op: 'create', id: newCat.id, path: '/categories', method: 'POST', body: newCat });
+            closeModal('addCategoryModal');
+            renderAll();
+            showToast(`Категория «${name}» сохранена офлайн`);
+          } else {
+            showToast('Ошибка: ' + err.message);
+          }
         }
       });
 
@@ -2397,16 +2577,27 @@
         $('editRecipeBtn').addEventListener('click', () => { closeModal('detailModal'); openEditRecipeForm(r); });
         $('deleteRecipeBtn').addEventListener('click', async () => {
           if (!confirm(`Удалить рецепт «${r.title}»?`)) return;
+          const path = '/recipes/' + encodeURIComponent(id);
           try {
-            await apiFetch('/recipes/' + encodeURIComponent(id), { method: 'DELETE' });
+            await apiFetch(path, { method: 'DELETE' });
             syncEpoch++; recipes = recipes.filter((x) => String(x.id) !== String(id));
+            saveJSON(recipesCacheKey(), recipes);
             closeModal('detailModal');
             renderAll();
             if (!$('viewMealPlan').classList.contains('hidden')) renderMealPlan();
             showToast('Рецепт удалён');
             syncFromCloud(true).catch(() => {});
           } catch (err) {
-            showToast('Ошибка удаления: ' + err.message);
+            if (isNetworkLikeError(err)) {
+              syncEpoch++; recipes = recipes.filter((x) => String(x.id) !== String(id));
+              enqueueMutation({ entity: 'recipe', op: 'delete', id, path, method: 'DELETE' });
+              closeModal('detailModal');
+              renderAll();
+              if (!$('viewMealPlan').classList.contains('hidden')) renderMealPlan();
+              showToast('Рецепт удалён офлайн — отправится при связи');
+            } else {
+              showToast('Ошибка удаления: ' + err.message);
+            }
           }
         });
         openModal('detailModal');
@@ -2520,17 +2711,20 @@
         const hasNutrition = nutritionObj.kcal !== null || nutritionObj.protein !== null || nutritionObj.fat !== null || nutritionObj.carbs !== null;
         const nutrition = hasNutrition ? nutritionObj : null;
 
+        const payload = { title, category, time, difficulty, photo, ingredients, steps, nutrition };
         try {
           if (editingRecipeId) {
-            const updatedObj = { id: editingRecipeId, title, category, time, difficulty, photo, ingredients, steps, nutrition };
-            await apiFetch('/recipes/' + encodeURIComponent(editingRecipeId), {
+            const updatedObj = { id: editingRecipeId, ...payload };
+            const path = '/recipes/' + encodeURIComponent(editingRecipeId);
+            await apiFetch(path, {
               method: 'PUT',
-              body: JSON.stringify({ title, category, time, difficulty, photo, ingredients, steps, nutrition })
+              body: JSON.stringify(payload)
             });
             saveLocalNutrition(editingRecipeId, nutrition);
             const idx = recipes.findIndex((x) => String(x.id) === String(editingRecipeId));
             syncEpoch++; if (idx !== -1) recipes[idx] = { ...recipes[idx], ...updatedObj };
             else recipes.unshift(updatedObj);
+            saveJSON(recipesCacheKey(), recipes);
             const idToOpen = editingRecipeId;
             closeModal('addRecipeModal');
             renderAll();
@@ -2540,13 +2734,14 @@
             syncFromCloud(true).catch(() => {});
           } else {
             const newId = 'r_' + Date.now();
-            const newObj = { id: newId, title, category, time, difficulty, photo, ingredients, steps, nutrition };
+            const newObj = { id: newId, ...payload };
             await apiFetch('/recipes', {
               method: 'POST',
               body: JSON.stringify(newObj)
             });
             saveLocalNutrition(newId, nutrition);
             syncEpoch++; recipes.unshift(newObj);
+            saveJSON(recipesCacheKey(), recipes);
             if (activeDraftId) {
               drafts = drafts.filter((x) => x.id !== activeDraftId);
               saveJSON(draftsKey(), drafts);
@@ -2559,7 +2754,40 @@
             syncFromCloud(true).catch(() => {});
           }
         } catch (err) {
-          showToast('Ошибка сохранения: ' + err.message);
+          if (isNetworkLikeError(err)) {
+            if (editingRecipeId) {
+              const updatedObj = { id: editingRecipeId, ...payload };
+              const path = '/recipes/' + encodeURIComponent(editingRecipeId);
+              saveLocalNutrition(editingRecipeId, nutrition);
+              const idx = recipes.findIndex((x) => String(x.id) === String(editingRecipeId));
+              syncEpoch++; if (idx !== -1) recipes[idx] = { ...recipes[idx], ...updatedObj };
+              else recipes.unshift(updatedObj);
+              enqueueMutation({ entity: 'recipe', op: 'update', id: editingRecipeId, path, method: 'PUT', body: payload });
+              const idToOpen = editingRecipeId;
+              closeModal('addRecipeModal');
+              renderAll();
+              if (!$('viewMealPlan').classList.contains('hidden')) renderMealPlan();
+              openRecipeDetail(idToOpen);
+              showToast('Изменения сохранены офлайн');
+            } else {
+              const newId = 'r_' + Date.now();
+              const newObj = { id: newId, ...payload };
+              saveLocalNutrition(newId, nutrition);
+              syncEpoch++; recipes.unshift(newObj);
+              enqueueMutation({ entity: 'recipe', op: 'create', id: newId, path: '/recipes', method: 'POST', body: newObj });
+              if (activeDraftId) {
+                drafts = drafts.filter((x) => x.id !== activeDraftId);
+                saveJSON(draftsKey(), drafts);
+                activeDraftId = null;
+              }
+              closeModal('addRecipeModal');
+              renderAll();
+              if (!$('viewMealPlan').classList.contains('hidden')) renderMealPlan();
+              showToast('Рецепт сохранён офлайн');
+            }
+          } else {
+            showToast('Ошибка сохранения: ' + err.message);
+          }
         }
       });
 
@@ -3249,13 +3477,14 @@
               renderCookStep();
             }
           }
-          if (currentUser) syncFromCloud();
+          if (currentUser) { flushMutationQueue().catch(() => {}); syncFromCloud(); }
         } else if (document.visibilityState === 'hidden' && currentUser && mpDirty) {
           pushMealPlanToCloud();
         }
       });
       window.addEventListener('online', () => {
         if (currentUser) {
+          flushMutationQueue().then(() => syncFromCloud(true)).catch(() => {});
           if (mpDirty) pushMealPlanToCloud();
           else syncMealPlanFromCloud();
         }
