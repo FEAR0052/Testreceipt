@@ -1343,6 +1343,7 @@
       async function apiFetch(path, options = {}) {
         const res = await fetch(API_BASE + path, {
           credentials: 'include',
+          cache: 'no-store',
           headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
           ...options
         });
@@ -1391,8 +1392,9 @@
         syncFromCloud();
       }
 
-      async function syncFromCloud() {
-        if (!currentUser || isSyncing) return;
+      async function syncFromCloud(force = false) {
+        if (!currentUser) return;
+        if (isSyncing && !force) return;
         isSyncing = true;
         try {
           const [catRes, recRes, shopRes] = await Promise.all([
@@ -2382,9 +2384,12 @@
           if (!confirm(`Удалить рецепт «${r.title}»?`)) return;
           try {
             await apiFetch('/recipes/' + encodeURIComponent(id), { method: 'DELETE' });
+            recipes = recipes.filter((x) => String(x.id) !== String(id));
             closeModal('detailModal');
-            await syncFromCloud();
+            renderAll();
+            if (!$('viewMealPlan').classList.contains('hidden')) renderMealPlan();
             showToast('Рецепт удалён');
+            syncFromCloud(true).catch(() => {});
           } catch (err) {
             showToast('Ошибка удаления: ' + err.message);
           }
@@ -2502,31 +2507,41 @@
 
         try {
           if (editingRecipeId) {
+            const updatedObj = { id: editingRecipeId, title, category, time, difficulty, photo, ingredients, steps, nutrition };
             await apiFetch('/recipes/' + encodeURIComponent(editingRecipeId), {
               method: 'PUT',
               body: JSON.stringify({ title, category, time, difficulty, photo, ingredients, steps, nutrition })
             });
             saveLocalNutrition(editingRecipeId, nutrition);
+            const idx = recipes.findIndex((x) => String(x.id) === String(editingRecipeId));
+            if (idx !== -1) recipes[idx] = { ...recipes[idx], ...updatedObj };
+            else recipes.unshift(updatedObj);
             const idToOpen = editingRecipeId;
             closeModal('addRecipeModal');
-            await syncFromCloud();
+            renderAll();
+            if (!$('viewMealPlan').classList.contains('hidden')) renderMealPlan();
             openRecipeDetail(idToOpen);
             showToast('Рецепт обновлён');
+            syncFromCloud(true).catch(() => {});
           } else {
             const newId = 'r_' + Date.now();
+            const newObj = { id: newId, title, category, time, difficulty, photo, ingredients, steps, nutrition };
             await apiFetch('/recipes', {
               method: 'POST',
-              body: JSON.stringify({ id: newId, title, category, time, difficulty, photo, ingredients, steps, nutrition })
+              body: JSON.stringify(newObj)
             });
             saveLocalNutrition(newId, nutrition);
+            recipes.unshift(newObj);
             if (activeDraftId) {
               drafts = drafts.filter((x) => x.id !== activeDraftId);
               saveJSON(draftsKey(), drafts);
               activeDraftId = null;
             }
             closeModal('addRecipeModal');
-            await syncFromCloud();
+            renderAll();
+            if (!$('viewMealPlan').classList.contains('hidden')) renderMealPlan();
             showToast('Рецепт добавлен');
+            syncFromCloud(true).catch(() => {});
           }
         } catch (err) {
           showToast('Ошибка сохранения: ' + err.message);
