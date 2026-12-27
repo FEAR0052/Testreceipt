@@ -14,5 +14,23 @@
       "database_name": "recipes-db",
       "database_id": "264420c5-077f-4c9c-a59a-b559da2e5e02"
     }
-  ]
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "TIMER_SCHEDULER",
+        "class_name": "TimerScheduler"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1-timer-scheduler",
+      "new_sqlite_classes": ["TimerScheduler"]
+    }
+  ],
+  "vars": {
+    "VAPID_PUBLIC_KEY": "ЗАМЕНИТЕ_НА_ВАШ_PUBLIC_KEY",
+    "VAPID_SUBJECT": "mailto:admin@example.com"
+  }
 }

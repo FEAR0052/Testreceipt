@@ -1207,6 +1207,45 @@
       let searchTimer = null;
       let isSyncing = false;
 
+      let lastNotifiedTimerId = null;
+
+      function urlBase64ToUint8Array(base64String) {
+        const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+        const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+        const raw = atob(base64);
+        return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
+      }
+
+      async function ensurePushSubscription() {
+        if (!currentUser || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+        if (Notification.permission !== 'granted') return;
+        const reg = await navigator.serviceWorker.ready;
+        const { publicKey } = await apiFetch('/push/vapid-public-key').catch(() => ({}));
+        if (!publicKey) return;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(publicKey)
+          });
+        }
+        await apiFetch('/push/subscribe', { method: 'POST', body: JSON.stringify(sub.toJSON()) });
+      }
+
+      function scheduleRemoteTimer(timerId, endAt, title, body, recipeId = null) {
+        if (!currentUser) return;
+        apiFetch('/timers/schedule', {
+          method: 'POST',
+          body: JSON.stringify({ timerId, endAt, title, body, recipeId })
+        }).catch(() => {});
+      }
+
+      function cancelRemoteTimer(timerId) {
+        if (!currentUser || !timerId) return;
+        apiFetch('/timers/' + encodeURIComponent(timerId), { method: 'DELETE' }).catch(() => {});
+      }
+
+
       const $ = (id) => document.getElementById(id);
 
       function shopKey() { return currentUser ? 'rb_shopping_' + currentUser.id : 'rb_shopping_guest'; }
@@ -1541,6 +1580,7 @@
         updateMpSyncBadge();
         updateShopBadge();
         syncFromCloud();
+        ensurePushSubscription().catch(() => {});
       }
 
       let pendingForceSync = false;
@@ -2266,6 +2306,7 @@
             return 'denied';
           }
           const perm = await Notification.requestPermission();
+          if (perm === 'granted') ensurePushSubscription().catch(() => {});
           if (interactive) {
             showToast(perm === 'granted' ? 'Уведомления включены' : 'Уведомления не разрешены');
           }
@@ -2379,6 +2420,7 @@
           clearInterval(state.id);
           inlineTimers.delete(key);
           removePersistedTimer('inline_' + key);
+          cancelRemoteTimer('inline_' + key);
           btn.classList.remove('running', 'done');
           btn.textContent = '⏱ ' + formatTimer(initialSec);
           return;
@@ -2397,6 +2439,7 @@
           notified: false
         });
         requestWakeLock();
+        scheduleRemoteTimer('inline_' + key, endAt, recipeTitle, `Таймер шага ${stepIndex + 1} завершён!`);
         btn.classList.remove('done');
         btn.classList.add('running');
         btn.textContent = '⏸ ' + formatTimer(initialSec);
@@ -2467,6 +2510,7 @@
         if (cookTimerId) { clearInterval(cookTimerId); cookTimerId = null; }
         cookTimerRunning = false;
         removePersistedTimer('cook_active');
+        cancelRemoteTimer('cook_active');
       }
 
       function renderCookStep() {
@@ -2517,6 +2561,7 @@
           const cookEndAt = cookTimerEndAt;
           cookTimerRunning = true;
           requestWakeLock();
+          scheduleRemoteTimer('cook_active', cookEndAt, cookRecipe ? cookRecipe.title : 'Книга рецептов', 'Таймер шага завершён!', cookRecipe?.id || null);
           upsertPersistedTimer({
             id: 'cook_active',
             kind: 'cook',
@@ -3597,6 +3642,7 @@
         navigator.serviceWorker.addEventListener('message', (event) => {
           const msg = event.data || {};
           if (msg.type === 'TIMER_NOTIFICATION_CLICK') {
+            lastNotifiedTimerId = msg.timerId || null;
             reconcileInlineTimers();
             if (cookRecipe) openModal('cookModal');
           }

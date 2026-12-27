@@ -1,4 +1,4 @@
-const CACHE_NAME = 'recipes-tg-glass-v2';
+const CACHE_NAME = 'recipes-tg-glass-v3';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
@@ -24,13 +24,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // API requests must always hit the network (no SW cache)
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(fetch(event.request));
     return;
   }
 
-  // HTML / navigation: network-first so updates arrive reliably
   if (event.request.mode === 'navigate' || url.pathname.endsWith('.html')) {
     event.respondWith(
       fetch(event.request)
@@ -46,7 +44,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets: stale-while-revalidate
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const fetchPromise = fetch(event.request)
@@ -61,6 +58,32 @@ self.addEventListener('fetch', (event) => {
       return cached || fetchPromise;
     })
   );
+});
+
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = { title: 'Книга рецептов', body: event.data ? event.data.text() : 'Время вышло!' };
+  }
+
+  const title = payload.title || 'Книга рецептов';
+  const options = {
+    body: payload.body || 'Таймер завершён!',
+    icon: './icon-192.png?v=1',
+    badge: './icon-192.png?v=1',
+    tag: payload.timerId ? `timer_${payload.timerId}` : 'recipe-timer',
+    renotify: true,
+    requireInteraction: true,
+    vibrate: [250, 100, 250, 100, 250],
+    data: {
+      timerId: payload.timerId || null,
+      recipeId: payload.recipeId || null
+    }
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener('notificationclick', (event) => {
