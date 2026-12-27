@@ -26,11 +26,13 @@
   "migrations": [
     {
       "tag": "v1-timer-scheduler",
-      "new_sqlite_classes": ["TimerScheduler"]
+      "new_sqlite_classes": [
+        "TimerScheduler"
+      ]
     }
   ],
   "vars": {
-    "VAPID_PUBLIC_KEY": "ЗАМЕНИТЕ_НА_ВАШ_PUBLIC_KEY",
-    "VAPID_SUBJECT": "mailto:admin@example.com"
+    "VAPID_PUBLIC_KEY": "BEzlcmB4XbZk4cPSJPt8Pydd0W2OdaC1NnNd7T2pKjMo4REeD3zU78_Qje8e4F9wKJv1LR4i9EVWxHdsYIoYCao",
+    "VAPID_SUBJECT": "mailto:slavik.abramenko@gmail.com"
   }
 }
