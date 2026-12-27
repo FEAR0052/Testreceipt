@@ -263,6 +263,41 @@ async function handleShoppingDelete(env, user, id, mode, request) {
   return json({ ok: true }, 200, {}, request);
 }
 
+const VALID_MEAL_SLOTS = new Set(['breakfast', 'lunch', 'dinner', 'snack']);
+const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function sanitizeMealPlan(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const clean = {};
+
+  for (const [dateKey, day] of Object.entries(raw)) {
+    if (!DATE_KEY_RE.test(dateKey) || !day || typeof day !== 'object' || Array.isArray(day)) continue;
+    const entry = {};
+    for (const slot of VALID_MEAL_SLOTS) {
+      const val = day[slot];
+      if (typeof val === 'string' && val.trim()) {
+        entry[slot] = val.trim().slice(0, 128);
+      }
+    }
+    if (Object.keys(entry).length > 0) {
+      clean[dateKey] = entry;
+    }
+  }
+  return clean;
+}
+
+function safeParseMealPlan(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return sanitizeMealPlan(value);
+  }
+  if (typeof value !== 'string' || !value.trim()) return {};
+  try {
+    return sanitizeMealPlan(JSON.parse(value));
+  } catch {
+    return {};
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -395,6 +430,57 @@ export default {
         if (path.startsWith('/api/shopping/') && method === 'DELETE') {
           const id = decodeURIComponent(path.slice('/api/shopping/'.length));
           return handleShoppingDelete(env, user, id, 'one', request);
+        }
+
+        // --- MEAL PLAN SYNC ROUTES ---
+        if (path === '/api/meal-plan' && method === 'GET') {
+          const row = await env.DB.prepare(
+            `SELECT meal_plan, updated_at
+             FROM user_meal_plans
+             WHERE user_id = ?`
+          ).bind(user.id).first();
+
+          if (!row) {
+            return json({ meal_plan: {}, updated_at: 0 }, 200, {}, request);
+          }
+
+          return json({
+            meal_plan: safeParseMealPlan(row.meal_plan),
+            updated_at: Number(row.updated_at) || 0
+          }, 200, {}, request);
+        }
+
+        if (path === '/api/meal-plan' && method === 'PUT') {
+          const b = await request.json().catch(() => ({}));
+          const incomingPlan = sanitizeMealPlan(b?.meal_plan ?? b?.mealPlan);
+          const clientTs = Number(b?.updated_at ?? b?.updatedAt) || Date.now();
+
+          const existing = await env.DB.prepare(
+            `SELECT meal_plan, updated_at
+             FROM user_meal_plans
+             WHERE user_id = ?`
+          ).bind(user.id).first();
+
+          if (existing && Number(existing.updated_at) > clientTs) {
+            return json({
+              meal_plan: safeParseMealPlan(existing.meal_plan),
+              updated_at: Number(existing.updated_at) || 0
+            }, 200, {}, request);
+          }
+
+          const updatedAt = Math.max(clientTs, Date.now());
+          await env.DB.prepare(
+            `INSERT INTO user_meal_plans (user_id, meal_plan, updated_at)
+             VALUES (?, ?, ?)
+             ON CONFLICT(user_id) DO UPDATE SET
+               meal_plan = excluded.meal_plan,
+               updated_at = excluded.updated_at`
+          ).bind(user.id, JSON.stringify(incomingPlan), updatedAt).run();
+
+          return json({
+            meal_plan: incomingPlan,
+            updated_at: updatedAt
+          }, 200, {}, request);
         }
 
         // GET /api/categories
