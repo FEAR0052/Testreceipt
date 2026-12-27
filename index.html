@@ -2343,12 +2343,42 @@
         showSystemNotification(title, body).catch(() => {});
       }
 
-      const inlineTimers = new WeakMap();
-      function toggleInlineTimer(btn, initialSec) {
-        const state = inlineTimers.get(btn);
+      const inlineTimers = new Map();
+      function reconcileInlineTimers() {
+        const now = Date.now();
+        const persisted = loadPersistedTimers();
+        for (const t of persisted) {
+          if (t.kind !== 'inline' || t.status !== 'running') continue;
+          if (now >= t.endAt && !t.notified) {
+            t.status = 'finished';
+            t.notified = true;
+            upsertPersistedTimer(t);
+            notifyTimerDone(t.title || 'Таймер завершён', `${t.label || 'Шаг'} — время вышло!`);
+          }
+        }
+        for (const [key, entry] of inlineTimers.entries()) {
+          const rem = Math.ceil((entry.endAt - now) / 1000);
+          if (rem <= 0) {
+            clearInterval(entry.id);
+            inlineTimers.delete(key);
+            if (entry.btn && entry.btn.isConnected) {
+              entry.btn.classList.remove('running');
+              entry.btn.classList.add('done');
+              entry.btn.textContent = '✓ Готово!';
+            }
+          } else if (entry.btn && entry.btn.isConnected) {
+            entry.btn.textContent = '⏸ ' + formatTimer(rem);
+          }
+        }
+      }
+
+      function toggleInlineTimer(btn, initialSec, recipeTitle = 'Книга рецептов', stepIndex = 0) {
+        const key = `${recipeTitle}::${stepIndex}`;
+        const state = inlineTimers.get(key);
         if (state && state.id) {
           clearInterval(state.id);
-          inlineTimers.delete(btn);
+          inlineTimers.delete(key);
+          removePersistedTimer('inline_' + key);
           btn.classList.remove('running', 'done');
           btn.textContent = '⏱ ' + formatTimer(initialSec);
           return;
@@ -2356,6 +2386,17 @@
         unlockAudio();
         requestNotifyPermission();
         const endAt = Date.now() + initialSec * 1000;
+        const timerId = 'inline_' + key;
+        upsertPersistedTimer({
+          id: timerId,
+          kind: 'inline',
+          title: recipeTitle,
+          label: `Шаг ${stepIndex + 1}`,
+          endAt,
+          status: 'running',
+          notified: false
+        });
+        requestWakeLock();
         btn.classList.remove('done');
         btn.classList.add('running');
         btn.textContent = '⏸ ' + formatTimer(initialSec);
@@ -2363,24 +2404,53 @@
           const rem = Math.ceil((endAt - Date.now()) / 1000);
           if (rem <= 0) {
             clearInterval(id);
-            inlineTimers.delete(btn);
+            inlineTimers.delete(key);
+            upsertPersistedTimer({
+              id: timerId,
+              kind: 'inline',
+              title: recipeTitle,
+              label: `Шаг ${stepIndex + 1}`,
+              endAt,
+              status: 'finished',
+              notified: true
+            });
             btn.classList.remove('running');
             btn.classList.add('done');
             btn.textContent = '✓ Готово!';
-            notifyTimerDone('Таймер завершён', 'Время шага вышло!');
+            notifyTimerDone(recipeTitle, `Таймер шага ${stepIndex + 1} завершён!`);
             return;
           }
           btn.textContent = '⏸ ' + formatTimer(rem);
         }, 500);
-        inlineTimers.set(btn, { id });
+        inlineTimers.set(key, { id, endAt, btn });
       }
 
+      const TIMERS_STORAGE_KEY = 'rb_active_timers_v1';
       let cookRecipe = null;
       let cookStepIdx = 0;
       let cookTimerId = null;
       let cookTimerRem = 0;
       let cookTimerRunning = false;
       let wakeLock = null;
+
+      function loadPersistedTimers() {
+        const list = loadJSON(TIMERS_STORAGE_KEY, []);
+        return Array.isArray(list) ? list : [];
+      }
+
+      function savePersistedTimers(list) {
+        saveJSON(TIMERS_STORAGE_KEY, list);
+      }
+
+      function upsertPersistedTimer(entry) {
+        const list = loadPersistedTimers().filter((t) => t.id !== entry.id);
+        list.push(entry);
+        savePersistedTimers(list);
+      }
+
+      function removePersistedTimer(id) {
+        savePersistedTimers(loadPersistedTimers().filter((t) => t.id !== id));
+      }
 
       async function requestWakeLock() {
         try {
@@ -2396,6 +2466,7 @@
       function stopCookTimer() {
         if (cookTimerId) { clearInterval(cookTimerId); cookTimerId = null; }
         cookTimerRunning = false;
+        removePersistedTimer('cook_active');
       }
 
       function renderCookStep() {
@@ -2445,6 +2516,16 @@
           cookTimerEndAt = Date.now() + cookTimerRem * 1000;
           const cookEndAt = cookTimerEndAt;
           cookTimerRunning = true;
+          requestWakeLock();
+          upsertPersistedTimer({
+            id: 'cook_active',
+            kind: 'cook',
+            title: cookRecipe ? cookRecipe.title : 'Книга рецептов',
+            label: `Шаг ${cookStepIdx + 1}`,
+            endAt: cookEndAt,
+            status: 'running',
+            notified: false
+          });
           cookTimerId = setInterval(() => {
             cookTimerRem = Math.max(0, Math.ceil((cookEndAt - Date.now()) / 1000));
             const d = $('cookTimerDisplay');
@@ -2521,7 +2602,7 @@
         const stepsHtml = r.steps.map((step, idx) => {
           const secs = parseStepDurationSec(step);
           const timerChip = secs
-            ? `<div><button type="button" class="step-timer-chip" data-step-timer="${secs}" data-timer-label="${esc(formatTimer(secs))}">⏱ ${formatTimer(secs)}</button></div>`
+            ? `<div><button type="button" class="step-timer-chip" data-step-timer="${secs}" data-step-index="${idx}" data-timer-label="${esc(formatTimer(secs))}">⏱ ${formatTimer(secs)}</button></div>`
             : '';
           return `<div class="step-row" data-step-toggle><span class="step-num">${idx + 1}</span><div class="step-text" style="flex:1;"><div>${esc(step)}</div>${timerChip}</div></div>`;
         }).join('');
@@ -2570,7 +2651,7 @@
         $('detailContent').querySelectorAll('[data-step-timer]').forEach((chip) => {
           chip.addEventListener('click', (e) => {
             e.stopPropagation();
-            toggleInlineTimer(chip, Number(chip.dataset.stepTimer));
+            toggleInlineTimer(chip, Number(chip.dataset.stepTimer), r.title, Number(chip.dataset.stepIndex || 0));
           });
         });
         $('startCookModeBtn').addEventListener('click', () => openCookMode(r));
@@ -3468,6 +3549,7 @@
       let cookTimerEndAt = 0;
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
+          reconcileInlineTimers();
           if (cookTimerRunning && cookTimerEndAt > 0) {
             const rem = Math.max(0, Math.ceil((cookTimerEndAt - Date.now()) / 1000));
             cookTimerRem = rem;
@@ -3475,6 +3557,8 @@
               stopCookTimer();
               notifyTimerDone(cookRecipe ? cookRecipe.title : 'Книга рецептов', 'Таймер шага завершён!');
               renderCookStep();
+            } else {
+              requestWakeLock();
             }
           }
           if (currentUser) { flushMutationQueue().catch(() => {}); syncFromCloud(); }
@@ -3508,6 +3592,14 @@
           if (swRefreshing) return;
           swRefreshing = true;
           window.location.reload();
+        });
+
+        navigator.serviceWorker.addEventListener('message', (event) => {
+          const msg = event.data || {};
+          if (msg.type === 'TIMER_NOTIFICATION_CLICK') {
+            reconcileInlineTimers();
+            if (cookRecipe) openModal('cookModal');
+          }
         });
 
         window.addEventListener('load', () => {
