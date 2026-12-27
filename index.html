@@ -393,6 +393,19 @@
     .recipe-img-wrap { position: relative; width: 100%; height: 126px; background: var(--surface-muted); overflow: hidden; }
     .recipe-img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .recipe-badge { position: absolute; top: 8px; left: 8px; background: rgba(28,36,31,0.58); color: #fff; font-size: 10px; font-weight: 600; padding: 4px 8px; border-radius: 999px; max-width: calc(100% - 16px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fav-btn {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(28, 36, 31, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      color: #fff; font-size: 16px; line-height: 1;
+      transition: transform 0.16s ease, background 0.16s ease, color 0.16s ease;
+    }
+    .fav-btn:active { transform: scale(0.86); }
+    .fav-btn.active { background: rgba(226, 68, 92, 0.92); border-color: rgba(255, 255, 255, 0.72); color: #fff; }
+    .recipe-fav-btn { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; font-size: 15px; z-index: 2; }
+    .featured-fav-btn { flex-shrink: 0; }
     .recipe-body { padding: 11px 12px 12px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
     .recipe-title { font-size: 14px; font-weight: 700; line-height: 1.25; }
     .recipe-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); }
@@ -848,6 +861,16 @@
       </div>
     </main>
 
+    <main id="viewFavorites" class="hidden">
+      <div class="content">
+        <div class="section-header">
+          <h2 class="section-title">Избранное</h2>
+          <span style="font-size: 13px; color: var(--text-secondary);" id="favCountText">0 рецептов</span>
+        </div>
+        <div class="recipes-grid" id="favoritesGrid"></div>
+      </div>
+    </main>
+
     <main id="viewMealPlan" class="hidden">
       <div class="content">
         <div class="mp-toolbar">
@@ -899,11 +922,16 @@
       <span class="tab-icon">🍳</span>
       <span>Рецепты</span>
     </button>
+    <button class="tab-btn" data-tab="favorites" id="tabFavorites">
+      <span class="tab-icon">♥</span>
+      <span>Избранное</span>
+      <span class="tab-badge" id="favBadge">0</span>
+    </button>
+    <button class="tab-fab" id="openAddRecipeBtn" title="Новый рецепт" aria-label="Новый рецепт">＋</button>
     <button class="tab-btn" data-tab="mealplan" id="tabMealPlan">
       <span class="tab-icon">📅</span>
       <span>Меню</span>
     </button>
-    <button class="tab-fab" id="openAddRecipeBtn" title="Новый рецепт" aria-label="Новый рецепт">＋</button>
     <button class="tab-btn" data-tab="shopping" id="tabShopping">
       <span class="tab-icon">🛒</span>
       <span>Покупки</span>
@@ -1278,6 +1306,44 @@
       function appearanceKey() { return currentUser ? 'rb_appearance_' + currentUser.id : APPEARANCE_KEY; }
       function nutritionKey() { return currentUser ? 'rb_nutrition_' + currentUser.id : 'rb_nutrition_guest'; }
       function draftsKey() { return currentUser ? 'rb_drafts_' + currentUser.id : 'rb_drafts_guest'; }
+      function favoritesKey() { return currentUser ? 'rb_favorites_' + currentUser.id : 'rb_favorites_guest'; }
+      let favorites = [];
+
+      function isFavorite(recipeId) {
+        return favorites.includes(String(recipeId));
+      }
+
+      function saveFavorites() {
+        saveJSON(favoritesKey(), favorites);
+        updateFavBadge();
+      }
+
+      function updateFavBadge() {
+        const badge = $('favBadge');
+        if (!badge) return;
+        const validCount = favorites.filter((id) => recipes.some((r) => String(r.id) === String(id))).length;
+        badge.textContent = validCount > 99 ? '99+' : String(validCount);
+        badge.classList.toggle('visible', validCount > 0);
+      }
+
+      function toggleFavorite(recipeId, e) {
+        if (e) e.stopPropagation();
+        const sid = String(recipeId);
+        const idx = favorites.indexOf(sid);
+        let added = false;
+        if (idx >= 0) {
+          favorites.splice(idx, 1);
+          showToast('Убрано из избранного');
+        } else {
+          favorites.unshift(sid);
+          added = true;
+          showToast('Добавлено в избранное ♥');
+        }
+        saveFavorites();
+        renderAll();
+        if (!$('viewFavorites').classList.contains('hidden')) renderFavorites();
+        return added;
+      }
       function mealPlanKey() { return currentUser ? 'rb_mealplan_' + currentUser.id : 'rb_mealplan_guest'; }
       function mealPlanMetaKey() { return currentUser ? 'rb_mealplan_meta_' + currentUser.id : 'rb_mealplan_meta_guest'; }
       function recipesCacheKey() { return currentUser ? 'rb_recipes_' + currentUser.id : 'rb_recipes_guest'; }
@@ -1545,6 +1611,8 @@
         currentUser = null;
         categories = [];
         recipes = [];
+        favorites = [];
+        updateFavBadge();
         shopping = [];
         drafts = [];
         mealPlan = {};
@@ -1566,6 +1634,8 @@
         $('tabBar').classList.remove('hidden');
         $('profileName').textContent = user.display_name || user.email.split('@')[0];
         $('profileEmail').textContent = user.email;
+        favorites = loadJSON(favoritesKey(), []).map(String);
+        updateFavBadge();
         shopping = loadJSON(shopKey(), []);
         drafts = loadJSON(draftsKey(), []);
         mealPlan = loadJSON(mealPlanKey(), {});
@@ -1728,6 +1798,7 @@
             return n ? { ...r, nutrition: n } : r;
           }),
           shopping,
+          favorites,
           drafts,
           mealPlan
         };
@@ -1844,6 +1915,12 @@
           }
 
           let draftsAdded = 0;
+          if (Array.isArray(data.favorites) && data.favorites.length) {
+            const existingFavs = new Set(favorites.map(String));
+            data.favorites.forEach((id) => existingFavs.add(String(id)));
+            favorites = Array.from(existingFavs);
+            saveFavorites();
+          }
           if (Array.isArray(data.drafts) && data.drafts.length) {
             const existingDraftTitles = new Set(drafts.map((d) => String(d.title || '').trim().toLowerCase()));
             for (const d of data.drafts) {
@@ -1891,15 +1968,21 @@
       // Tabs
       function switchTab(tab) {
         const isRecipes = tab === 'recipes';
+        const isFavorites = tab === 'favorites';
         const isMealPlan = tab === 'mealplan';
         const isShopping = tab === 'shopping';
         $('viewRecipes').classList.toggle('hidden', !isRecipes);
+        $('viewFavorites').classList.toggle('hidden', !isFavorites);
         $('viewMealPlan').classList.toggle('hidden', !isMealPlan);
         $('viewShopping').classList.toggle('hidden', !isShopping);
-        $('searchBarWrap').classList.toggle('hidden', !isRecipes);
+        $('searchBarWrap').classList.toggle('hidden', !isRecipes && !isFavorites);
         if (isRecipes) {
           $('headerTitle').textContent = 'Книга рецептов';
           $('headerSubtitle').textContent = 'Что приготовим сегодня? 🌿';
+        } else if (isFavorites) {
+          $('headerTitle').textContent = 'Избранное';
+          $('headerSubtitle').textContent = 'Ваши любимые рецепты ♥';
+          renderFavorites();
         } else if (isMealPlan) {
           $('headerTitle').textContent = 'Меню на неделю';
           $('headerSubtitle').textContent = 'План питания • Пн–Вс';
@@ -1910,10 +1993,12 @@
           renderShopping();
         }
         $('tabRecipes').classList.toggle('active', isRecipes);
+        $('tabFavorites').classList.toggle('active', isFavorites);
         $('tabMealPlan').classList.toggle('active', isMealPlan);
         $('tabShopping').classList.toggle('active', isShopping);
       }
       $('tabRecipes').addEventListener('click', () => switchTab('recipes'));
+      $('tabFavorites').addEventListener('click', () => switchTab('favorites'));
       $('tabMealPlan').addEventListener('click', () => switchTab('mealplan'));
       $('tabShopping').addEventListener('click', () => switchTab('shopping'));
 
@@ -1970,9 +2055,12 @@
               <div class="featured-meta">⏱ ${esc(feat.time || '—')} • ${esc(feat.difficulty || 'Средне')}</div>
               <div><span class="featured-btn">Смотреть рецепт →</span></div>
             </div>
+            <button type="button" class="fav-btn featured-fav-btn ${isFavorite(feat.id) ? 'active' : ''}" data-fav-id="${esc(feat.id)}" aria-label="В избранное" title="${isFavorite(feat.id) ? 'Убрать из избранного' : 'Добавить в избранное'}">${isFavorite(feat.id) ? '♥' : '♡'}</button>
             <div class="featured-img-wrap"><img class="featured-img" src="${esc(imgSrc)}" alt="${esc(feat.title)}" /></div>
           </div>`;
         sec.querySelector('[data-recipe-id]').addEventListener('click', () => openRecipeDetail(feat.id));
+        const featFavBtn = sec.querySelector('[data-fav-id]');
+        if (featFavBtn) featFavBtn.addEventListener('click', (e) => toggleFavorite(feat.id, e));
         const sBtn = $('shuffleFeaturedBtn');
         if (sBtn) {
           sBtn.addEventListener('click', () => {
@@ -2111,6 +2199,7 @@
             <div class="recipe-img-wrap">
               <img class="recipe-img" src="${esc(r.photo || makeSvgFood('#b9d9be', '#eef2ec', '🍽️'))}" alt="${esc(r.title)}" loading="lazy" />
               <span class="recipe-badge">${esc(getCategoryLabel(r.category))}</span>
+              <button type="button" class="fav-btn recipe-fav-btn ${isFavorite(r.id) ? 'active' : ''}" data-fav-id="${esc(r.id)}" aria-label="В избранное" title="${isFavorite(r.id) ? 'Убрать из избранного' : 'Добавить в избранное'}">${isFavorite(r.id) ? '♥' : '♡'}</button>
             </div>
             <div class="recipe-body">
               <h3 class="recipe-title">${esc(r.title)}</h3>
@@ -2118,6 +2207,7 @@
             </div>
           </article>`).join('');
         grid.querySelectorAll('[data-recipe-id]').forEach((c) => c.addEventListener('click', () => openRecipeDetail(c.dataset.recipeId)));
+        grid.querySelectorAll('[data-fav-id]').forEach((b) => b.addEventListener('click', (e) => toggleFavorite(b.dataset.favId, e)));
       }
 
       function isSafeUrl(u) {
@@ -2220,7 +2310,33 @@
         showToast('Идея сохранена');
       });
 
-      function renderAll() { renderFeatured(); renderCategories(); renderRecipes(); renderDrafts(); }
+      function renderFavorites() {
+        const favRecipes = recipes.filter((r) => isFavorite(r.id) && (!searchQuery || r.title.toLowerCase().includes(searchQuery)));
+        const countEl = $('favCountText');
+        if (countEl) countEl.textContent = `${favRecipes.length} ${recipeCountWord(favRecipes.length)}`;
+        const grid = $('favoritesGrid');
+        if (!grid) return;
+        if (favRecipes.length === 0) {
+          grid.innerHTML = `<div class="empty-state"><div class="empty-emoji">♡</div><div class="empty-title">В избранном пока пусто</div><div class="empty-sub">Нажмите на сердечко на карточке или внутри рецепта, чтобы сохранить его сюда</div></div>`;
+          return;
+        }
+        grid.innerHTML = favRecipes.map((r) => `
+          <article class="recipe-card" data-recipe-id="${esc(r.id)}">
+            <div class="recipe-img-wrap">
+              <img class="recipe-img" src="${esc(r.photo || makeSvgFood('#b9d9be', '#eef2ec', '🍽️'))}" alt="${esc(r.title)}" loading="lazy" />
+              <span class="recipe-badge">${esc(getCategoryLabel(r.category))}</span>
+              <button type="button" class="fav-btn recipe-fav-btn active" data-fav-id="${esc(r.id)}" aria-label="Убрать из избранного" title="Убрать из избранного">♥</button>
+            </div>
+            <div class="recipe-body">
+              <h3 class="recipe-title">${esc(r.title)}</h3>
+              <div class="recipe-meta"><span>⏱ ${esc(r.time || '—')}</span><span>${esc(r.difficulty || 'Средне')}</span></div>
+            </div>
+          </article>`).join('');
+        grid.querySelectorAll('[data-recipe-id]').forEach((c) => c.addEventListener('click', () => openRecipeDetail(c.dataset.recipeId)));
+        grid.querySelectorAll('[data-fav-id]').forEach((b) => b.addEventListener('click', (e) => toggleFavorite(b.dataset.favId, e)));
+      }
+
+      function renderAll() { renderFeatured(); renderCategories(); renderRecipes(); renderDrafts(); updateFavBadge(); if (!$('viewFavorites').classList.contains('hidden')) renderFavorites(); }
 
       // Cooking Mode & Step Timers
       function parseStepDurationSec(text) {
@@ -2664,10 +2780,11 @@
         }).join('');
         $('detailContent').innerHTML = `
           <img class="detail-hero" src="${esc(r.photo || makeSvgFood('#b9d9be', '#eef2ec', '🍽️'))}" alt="${esc(r.title)}" />
-          <div class="detail-meta-row">
+          <div class="detail-meta-row" style="align-items:center;">
             <span class="pill-info">${esc(getCategoryLabel(r.category))}</span>
             <span class="pill-info">⏱ ${esc(r.time || '—')}</span>
             <span class="pill-info">📊 ${esc(r.difficulty || 'Средне')}</span>
+            <button type="button" class="fav-btn ${isFavorite(r.id) ? 'active' : ''}" id="detailFavBtn" style="margin-left:auto;" aria-label="В избранное" title="${isFavorite(r.id) ? 'Убрать из избранного' : 'Добавить в избранное'}">${isFavorite(r.id) ? '♥' : '♡'}</button>
           </div>
           ${(() => {
             const n = getRecipeNutrition(r);
@@ -2711,6 +2828,15 @@
           });
         });
         $('startCookModeBtn').addEventListener('click', () => openCookMode(r));
+        const detailFavBtn = $('detailFavBtn');
+        if (detailFavBtn) {
+          detailFavBtn.addEventListener('click', (e) => {
+            const added = toggleFavorite(r.id, e);
+            detailFavBtn.classList.toggle('active', added);
+            detailFavBtn.textContent = added ? '♥' : '♡';
+            detailFavBtn.title = added ? 'Убрать из избранного' : 'Добавить в избранное';
+          });
+        }
         $('editRecipeBtn').addEventListener('click', () => { closeModal('detailModal'); openEditRecipeForm(r); });
         $('deleteRecipeBtn').addEventListener('click', async () => {
           if (!confirm(`Удалить рецепт «${r.title}»?`)) return;
