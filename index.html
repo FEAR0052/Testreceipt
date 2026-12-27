@@ -1997,77 +1997,153 @@
       }
 
       let sharedAudioCtx = null;
-      function unlockAudio() {
+      let fallbackBeepAudio = null;
+
+      function getFallbackBeepAudio() {
+        if (fallbackBeepAudio) return fallbackBeepAudio;
+        // Short 440/880Hz WAV chime fallback for browsers where WebAudio is suspended
+        const sampleRate = 22050;
+        const duration = 0.65;
+        const numSamples = Math.floor(sampleRate * duration);
+        const buf = new ArrayBuffer(44 + numSamples * 2);
+        const view = new DataView(buf);
+        const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + numSamples * 2, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, numSamples * 2, true);
+        for (let i = 0; i < numSamples; i++) {
+          const t = i / sampleRate;
+          const note = t < 0.2 ? 880 : (t < 0.4 ? 987.77 : 1046.5);
+          const localT = t % 0.2;
+          const env = Math.exp(-localT * 10) * 0.45;
+          const sample = Math.max(-1, Math.min(1, Math.sin(2 * Math.PI * note * t) * env));
+          view.setInt16(44 + i * 2, sample * 32767, true);
+        }
+        const bytes = new Uint8Array(buf);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        fallbackBeepAudio = new Audio('data:audio/wav;base64,' + btoa(bin));
+        fallbackBeepAudio.preload = 'auto';
+        return fallbackBeepAudio;
+      }
+
+      async function ensureAudioReady() {
         try {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
+          if (!AudioCtx) return null;
           if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
-          if (sharedAudioCtx.state === 'suspended') {
-            sharedAudioCtx.resume().catch(() => {});
+          if (sharedAudioCtx.state === 'suspended' || sharedAudioCtx.state === 'interrupted') {
+            await sharedAudioCtx.resume().catch(() => {});
           }
-          // Silent buffer unlock for iOS Safari
           const buf = sharedAudioCtx.createBuffer(1, 1, 22050);
           const src = sharedAudioCtx.createBufferSource();
           src.buffer = buf;
           src.connect(sharedAudioCtx.destination);
           src.start(0);
-        } catch {}
+          return sharedAudioCtx;
+        } catch {
+          return null;
+        }
       }
 
-      function requestNotifyPermission() {
+      function unlockAudio() {
+        ensureAudioReady().catch(() => {});
+      }
+
+      async function requestNotifyPermission(interactive = false) {
         try {
-          if ('Notification' in window && Notification.permission === 'default') {
-            Notification.requestPermission().catch(() => {});
+          if (!('Notification' in window)) return 'unsupported';
+          if (Notification.permission === 'granted') return 'granted';
+          if (Notification.permission === 'denied') {
+            if (interactive) showToast('Уведомления заблокированы в настройках браузера');
+            return 'denied';
           }
+          const perm = await Notification.requestPermission();
+          if (interactive) {
+            showToast(perm === 'granted' ? 'Уведомления включены' : 'Уведомления не разрешены');
+          }
+          return perm;
+        } catch {
+          return 'error';
+        }
+      }
+
+      async function showSystemNotification(title, body) {
+        try {
+          if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+          const opts = {
+            body: body || 'Время вышло!',
+            icon: './icon-192.png?v=1',
+            badge: './icon-192.png?v=1',
+            vibrate: [250, 100, 250, 100, 250],
+            tag: 'recipe-timer',
+            renotify: true
+          };
+          if ('serviceWorker' in navigator) {
+            const reg = await Promise.race([
+              navigator.serviceWorker.ready,
+              new Promise((resolve) => setTimeout(() => resolve(null), 1500))
+            ]);
+            if (reg && typeof reg.showNotification === 'function') {
+              await reg.showNotification(title, opts);
+              return true;
+            }
+          }
+          if (typeof Notification === 'function') {
+            new Notification(title, opts);
+            return true;
+          }
+        } catch {}
+        return false;
+      }
+
+      async function beepDone() {
+        let playedWebAudio = false;
+        try {
+          const ctx = await ensureAudioReady();
+          if (ctx && ctx.state === 'running') {
+            const now = ctx.currentTime;
+            [0, 0.25, 0.5].forEach((offset, i) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(i === 2 ? 1046.5 : 880, now + offset);
+              gain.gain.setValueAtTime(0.32, now + offset);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.22);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(now + offset);
+              osc.stop(now + offset + 0.24);
+            });
+            playedWebAudio = true;
+          }
+        } catch {}
+        if (!playedWebAudio) {
+          try {
+            const audio = getFallbackBeepAudio();
+            audio.currentTime = 0;
+            await audio.play();
+          } catch {}
+        }
+        try {
+          if (navigator.vibrate) navigator.vibrate([250, 100, 250, 100, 250]);
         } catch {}
       }
 
       function notifyTimerDone(title, body) {
-        beepDone();
+        beepDone().catch(() => {});
         showToast(body || title);
-        try {
-          if ('Notification' in window && Notification.permission === 'granted') {
-            if (navigator.serviceWorker && navigator.serviceWorker.controller) {
-              navigator.serviceWorker.ready.then((reg) => {
-                reg.showNotification(title, {
-                  body: body || 'Время вышло!',
-                  icon: './icon-192.png?v=1',
-                  vibrate: [200, 100, 200],
-                  tag: 'recipe-timer'
-                });
-              }).catch(() => {});
-            } else {
-              new Notification(title, { body: body || 'Время вышло!', icon: './icon-192.png?v=1' });
-            }
-          }
-        } catch {}
-      }
-
-      function beepDone() {
-        try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) {
-            if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
-            if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume().catch(() => {});
-            const now = sharedAudioCtx.currentTime;
-            // Play 3 short pleasant chimes so it's clearly audible
-            [0, 0.25, 0.5].forEach((offset, i) => {
-              const osc = sharedAudioCtx.createOscillator();
-              const gain = sharedAudioCtx.createGain();
-              osc.type = 'sine';
-              osc.frequency.setValueAtTime(i === 2 ? 1046.5 : 880, now + offset);
-              gain.gain.setValueAtTime(0.28, now + offset);
-              gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.2);
-              osc.connect(gain);
-              gain.connect(sharedAudioCtx.destination);
-              osc.start(now + offset);
-              osc.stop(now + offset + 0.22);
-            });
-          }
-        } catch {}
-        try {
-          if (navigator.vibrate) navigator.vibrate([250, 100, 250, 100, 250]);
-        } catch {}
+        showSystemNotification(title, body).catch(() => {});
       }
 
       const inlineTimers = new WeakMap();
@@ -2139,6 +2215,8 @@
         const autoSec = parseStepDurationSec(stepText);
         if (cookTimerRem === 0 && autoSec) cookTimerRem = autoSec;
 
+        const notifPerm = ('Notification' in window) ? Notification.permission : 'unsupported';
+        const notifLabel = notifPerm === 'granted' ? '🔔 Уведомления ВКЛ' : (notifPerm === 'denied' ? '🔕 Заблокировано' : '🔔 Включить уведомления');
         const timerHtml = `
           <div class="cook-timer-box">
             <div class="cook-timer-display ${cookTimerRem === 0 && autoSec ? 'done' : ''}" id="cookTimerDisplay">${formatTimer(cookTimerRem || autoSec || 0)}</div>
@@ -2146,6 +2224,10 @@
               <button type="button" class="btn-primary" id="cookTimerToggleBtn" style="height:36px;font-size:13px;padding:0 16px;">${cookTimerRunning ? '⏸ Пауза' : '▶ Старт'}</button>
               <button type="button" class="btn-secondary" id="cookTimerResetBtn" style="height:36px;font-size:13px;">↺ Сброс</button>
               <button type="button" class="btn-secondary" id="cookTimerPlusBtn" style="height:36px;font-size:13px;">+1 мин</button>
+            </div>
+            <div class="cook-timer-actions" style="margin-top:8px;">
+              <button type="button" class="btn-secondary" id="cookTestSoundBtn" style="height:30px;font-size:11px;">🔊 Тест звука</button>
+              <button type="button" class="btn-secondary" id="cookAskNotifBtn" style="height:30px;font-size:11px;">${notifLabel}</button>
             </div>
           </div>`;
 
@@ -2163,7 +2245,8 @@
           unlockAudio();
           requestNotifyPermission();
           if (cookTimerRem <= 0) cookTimerRem = autoSec || 60;
-          const cookEndAt = Date.now() + cookTimerRem * 1000;
+          cookTimerEndAt = Date.now() + cookTimerRem * 1000;
+          const cookEndAt = cookTimerEndAt;
           cookTimerRunning = true;
           cookTimerId = setInterval(() => {
             cookTimerRem = Math.max(0, Math.ceil((cookEndAt - Date.now()) / 1000));
@@ -2188,6 +2271,13 @@
           cookTimerRem += 60;
           const d = $('cookTimerDisplay');
           if (d) { d.textContent = formatTimer(cookTimerRem); d.classList.remove('done'); }
+        });
+        $('cookTestSoundBtn').addEventListener('click', () => {
+          notifyTimerDone('Тест таймера', 'Звук и уведомления работают 🔊');
+        });
+        $('cookAskNotifBtn').addEventListener('click', async () => {
+          await requestNotifyPermission(true);
+          renderCookStep();
         });
       }
 
@@ -3117,9 +3207,19 @@
         }
       })();
 
+      let cookTimerEndAt = 0;
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && currentUser) {
-          syncFromCloud();
+        if (document.visibilityState === 'visible') {
+          if (cookTimerRunning && cookTimerEndAt > 0) {
+            const rem = Math.max(0, Math.ceil((cookTimerEndAt - Date.now()) / 1000));
+            cookTimerRem = rem;
+            if (rem <= 0) {
+              stopCookTimer();
+              notifyTimerDone(cookRecipe ? cookRecipe.title : 'Книга рецептов', 'Таймер шага завершён!');
+              renderCookStep();
+            }
+          }
+          if (currentUser) syncFromCloud();
         } else if (document.visibilityState === 'hidden' && currentUser && mpDirty) {
           pushMealPlanToCloud();
         }
